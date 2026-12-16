@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <base href="../" />
+  <!-- Page de test : serveur simulé (tests/mock-rpc.js), aucune connexion à Supabase. -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2D241E" />
+  <meta name="color-scheme" content="light" />
+  <meta name="robots" content="noindex" />
+  <title>[TEST] Le Conseil de la Cité</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css?v=0.1" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <span id="logo"></span>
+      <div class="brand">Le Conseil de la Cité<small>Compagnon de jeu</small></div>
+    </header>
+    <main id="view-regles"></main>
+    <main id="view-vote" class="hidden"></main>
+  </div>
+  <nav class="tabs" aria-label="Rubriques">
+    <button id="tab-regles" class="on" type="button"><span id="ico-regles"></span>Règles</button>
+    <button id="tab-vote" type="button"><span id="ico-vote"></span>Voter<span id="vote-dot" class="dot hidden"></span></button>
+  </nav>
+
+  <script src="config.js?v=0.1"></script>
+  <script src="assets/common.js?v=0.1"></script>
+  <script src="tests/mock-rpc.js"></script>
+  <script src="assets/regles.js?v=0.1"></script>
+  <script src="assets/regles-ui.js?v=0.1"></script>
+  <script src="assets/vote.js?v=0.1" defer></script>
+  
+</body>
+</html>

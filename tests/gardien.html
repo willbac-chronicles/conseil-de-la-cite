@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <base href="../" />
+  <!-- Page de test : serveur simulé (tests/mock-rpc.js), aucune connexion à Supabase. -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>[TEST] Gardien des Sceaux · Le Conseil de la Cité</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css?v=0.1" />
+</head>
+<body class="gardien">
+  <div class="wrap">
+    <header class="g-head">
+      <span id="logo"></span>
+      <div class="brand">Gardien des Sceaux<small>Le Conseil de la Cité</small></div>
+      <div class="status" id="g-status"></div>
+    </header>
+    <main id="g-main"><p class="muted">Chargement…</p></main>
+  </div>
+  <script src="config.js?v=0.1"></script>
+  <script src="assets/common.js?v=0.1"></script>
+  <script src="tests/mock-rpc.js"></script>
+  <script src="assets/gardien.js?v=0.1"></script>
+</body>
+</html>

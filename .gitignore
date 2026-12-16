@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+.env
+.env.*
+# Documents internes (fiches, objectifs, résolutions, suivi) : jamais dans le dépôt public.
+docs/

@@ -1,0 +1,10 @@
+{
+  "name": "Le Conseil de la Cité",
+  "short_name": "Conseil",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#E8DDC7",
+  "theme_color": "#2D241E",
+  "lang": "fr",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
