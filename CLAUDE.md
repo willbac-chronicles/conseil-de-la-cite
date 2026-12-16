@@ -6,7 +6,7 @@ Soirée : mar. 5 janv. 2027 chez EVA Poitiers (Wi-Fi sur place). Réponses en fr
 ## Références
 - Règles : doc des règles v4 (https://claude.ai/artifact/1MCYX7FQhmat5eyc3D98pb), tenu dans le fil du Conseil de la Cité. `assets/regles.js` en est la version joueur : à remettre à jour à chaque nouvelle version du doc.
 - Périmètre validé le 16 déc. 2026 : doc « Compagnon de jeu du Conseil de la Cité – état des lieux et périmètre » (https://claude.ai/artifact/XCFFVTTkJEQF3N5EkAQr3p).
-- Dépôt prévu : willbac-chronicles/conseil-de-la-cite (public, GitHub Pages). Les documents internes (fiches, objectifs, résolutions) restent hors Git (dossier `docs/` exclu).
+- Dépôt : willbac-chronicles/conseil-de-la-cite (public), en ligne sur https://willbac-chronicles.github.io/conseil-de-la-cite/ (GitHub Pages, branche main) depuis le 16 déc. 2026. Les documents internes (fiches, objectifs, résolutions) restent hors Git (dossier `docs/` exclu).
 
 ## Décisions (Mathieu, 16 déc. 2026)
 - Un seul QR code, identique sur toutes les fiches, qui ouvre le site. Rien d'autre d'imprimé par fiche.
