@@ -22,7 +22,7 @@
   // ---------- Connexion du Gardien ----------
   async function boot() {
     try {
-      D = await rpc("cdc_org_overview");
+      D = sortD(await rpc("cdc_org_overview"));
       syncClock(D.server_now);
       lastJson = JSON.stringify(D);
       render();
@@ -50,7 +50,7 @@
       const d = await rpc("cdc_org_overview");
       syncClock(d.server_now);
       const j = JSON.stringify({ ...d, server_now: 0 });
-      D = d;
+      D = sortD(d);
       // Pas de redessin pendant une saisie, sauf si les données ont changé et que rien n'a le focus.
       const busy = document.activeElement && main.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
       if (j !== lastJson && !busy && !document.querySelector(".modal")) { lastJson = j; render(); }
@@ -95,6 +95,16 @@
     window.scrollTo(0, scrollY);
   }
 
+  // Tout en ordre alphabétique (personnages, biens, candidats) pour s'y retrouver.
+  function sortD(d) {
+    const az = (a, b) => String(a || "").localeCompare(String(b || ""), "fr", { sensitivity: "base" });
+    d.characters.sort((a, b) => az(a.name, b.name));
+    d.goods.sort((a, b) => az(a.name, b.name));
+    const nm = Object.fromEntries(d.characters.map(c => [c.id, c.name]));
+    d.candidates.sort((a, b) => az(nm[a.character_id], nm[b.character_id]));
+    return d;
+  }
+
   // ---------- Joueurs ----------
   function paneJoueurs(pane) {
     const q = norm(filters.joueurs);
@@ -110,7 +120,7 @@
           <td>${c.rank ?? ""}</td><td><b>${esc(c.name)}</b></td>
           <td class="keep">${c.locked ? `<span class="tie">bloqué</span>` : c.claimed ? `✓ ${c.devices > 1 ? `(${c.devices} appareils)` : ""}` : `<span class="muted">pas encore</span>`}</td>
           <td class="num">${c.voix}</td><td class="num">${c.goods}</td>
-          <td>${c.candidat ? esc(POSTE_LABEL[c.candidat]) : ""}</td>
+          <td class="keep"><select data-cand ${voteOpen || c.desargente ? "disabled" : ""}>${posteOptions(c.candidat, "—")}</select></td>
           <td class="keep">${r ? `${esc(chName(r.payeur_id))} · ${esc(POSTE_LABEL[r.poste])} <button class="btn sm ghost" data-unrally ${voteOpen ? "disabled" : ""}>Retirer</button>`
                     : `<button class="btn sm ghost" data-rally ${voteOpen ? "disabled" : ""}>Rallier…</button>`}</td>
           <td class="keep"><select data-charme ${voteOpen ? "disabled" : ""}>${posteOptions(c.charme_poste, "—")}</select></td>
@@ -125,6 +135,13 @@
       const id = tr.dataset.id, c = ch(id);
       const q = s => tr.querySelector(s);
       if (q("[data-charme]")) q("[data-charme]").onchange = e => act("cdc_org_set_charme", { p_id: id, p_poste: e.target.value || null }, "Charme enregistré");
+      if (q("[data-cand]")) q("[data-cand]").onchange = e => {
+        const p = e.target.value || null;
+        const ok = p ? confirm(`${c.name} candidat·e : ${POSTE_LABEL[p]}. La caution de 5 po est-elle payée ?`)
+                     : confirm(`Retirer la candidature de ${c.name} ? (la caution n'est pas remboursée)`);
+        if (!ok) { e.target.value = c.candidat || ""; return; }
+        act("cdc_org_set_candidate", { p_id: id, p_poste: p }, p ? `${c.name} candidat : ${POSTE_LABEL[p]}` : "Candidature retirée");
+      };
       if (q("[data-dead]")) q("[data-dead]").onchange = e => {
         if (e.target.checked && !confirm(`${c.name} est désargenté·e : plus de vote ni de candidature. Confirmer ?`)) { e.target.checked = false; return; }
         act("cdc_org_set_desargente", { p_id: id, p_value: e.target.checked }, "Enregistré");
@@ -305,7 +322,8 @@
   function panePrep(pane) {
     const g = D.game;
     pane.innerHTML = `<div class="card"><h3>Importer la préparation</h3>
-      <p>Un Google Sheet partagé « Tous les utilisateurs disposant du lien », avec deux onglets. Colle le lien de chaque onglet (le lien affiché quand l'onglet est ouvert).</p>
+      <p><b>Conseillé :</b> dans Google Sheets, Fichier &gt; Télécharger &gt; Microsoft Excel, puis « Choisir un fichier Excel » ci-dessous. Le Sheet reste privé (il contient les secrets des rôles).</p>
+      <p class="small muted">Le lien ne marche que pour un Sheet partagé « Tous les utilisateurs disposant du lien » : à éviter avec la vraie préparation.</p>
       <table class="tab" style="max-width:760px"><tr><th>Onglet</th><th>Colonnes (1re ligne)</th></tr>
         <tr><td>Personnages</td><td>Rang · Personnage</td></tr>
         <tr><td>Biens</td><td>Bien · Type (mineur, notable, majeur) · Valeur · Détenteur (nom du personnage au départ) · Influence (facultatif : 0, 1 ou 2 selon le type)</td></tr></table>

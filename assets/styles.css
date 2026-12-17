@@ -247,3 +247,6 @@ nav.tabs button.on { color: #F1D9A6; background: rgba(168,128,63,.18); }
 }
 .chrono { font-variant: small-caps; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
 .btn.sm { font-family: var(--f-texte); letter-spacing: 0; }
+
+/* Tableaux du Gardien : texte centré dans les cellules */
+table.tab th, table.tab td, table.tab .num { text-align: center; vertical-align: middle; }
