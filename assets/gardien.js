@@ -312,7 +312,7 @@
       <div class="g-bar"><input id="p-c" placeholder="Lien de l'onglet Personnages" style="flex:1;min-width:320px" value="${esc(localStorage.getItem("cdc-sheet-c") || "")}" /></div>
       <div class="g-bar"><input id="p-g" placeholder="Lien de l'onglet Biens" style="flex:1;min-width:320px" value="${esc(localStorage.getItem("cdc-sheet-g") || "")}" /></div>
       <div class="g-bar"><button class="btn ghost" id="p-read">Lire le Google Sheet</button>
-        <span class="muted">ou</span> <button class="btn ghost" id="p-file">Choisir un fichier Excel (onglets Personnages et Biens)</button>
+        <span class="muted">ou</span> <button class="btn ghost" id="p-file">Choisir un fichier Excel (onglets Rôles et Biens)</button>
         <input type="file" id="p-input" accept=".xlsx,.xls,.ods" class="hidden" /></div>
       <div id="p-preview"></div></div>
       <div class="card"><h3>Avant la soirée</h3>
@@ -338,8 +338,8 @@
         const XLSX = await loadSheetJs();
         const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
         const find = re => wb.SheetNames.find(n => re.test(norm(n)));
-        const sc = find(/perso/), sg = find(/bien/);
-        if (!sc && !sg) throw new Error("Le fichier doit avoir un onglet « Personnages » et un onglet « Biens ».");
+        const sc = find(/perso|role/), sg = find(/bien/);
+        if (!sc && !sg) throw new Error("Le fichier doit avoir un onglet « Personnages » (ou « Rôles ») et un onglet « Biens ».");
         const m = n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: "" });
         prep.characters = sc ? parseCharacters(m(sc)) : [];
         prep.goods = sg ? parseGoods(m(sg)) : [];
@@ -387,7 +387,10 @@
   function parseGoods(matrix) {
     const { head, body } = table(matrix);
     const iN = col(head, /^bien|nom|titre/), iK = col(head, /type|categorie/), iI = col(head, /influence|voix/),
-      iV = col(head, /valeur|prix/), iO = col(head, /detenteur|proprietaire|possesseur/);
+      iV = col(head, /valeur|prix/);
+    // Le propriétaire doit être un nom de personnage : on préfère « Propriétaire (rôle) » à « Propriétaire (rang) ».
+    let iO = col(head, /(detenteur|proprietaire|possesseur).*(role|nom|personnage)/);
+    if (iO < 0) iO = col(head, /detenteur|proprietaire|possesseur/);
     if (iN < 0) throw new Error("Onglet Biens : colonne « Bien » introuvable.");
     return body.map(r => ({
       name: r[iN] || "", kind: iK >= 0 ? norm(r[iK]) : "", influence: iI >= 0 ? (r[iI] || "").replace(/[^\d]/g, "") : "",

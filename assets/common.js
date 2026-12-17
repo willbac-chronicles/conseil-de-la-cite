@@ -92,15 +92,8 @@
     return `<svg class="ico ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
   }
 
-  // Logo : W dans une rose des vents, bordeaux sur parchemin.
-  const LOGO = `<svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
-    <circle cx="32" cy="32" r="29" fill="#F4F1EA" stroke="#8A2E2E" stroke-width="2.5"/>
-    <circle cx="32" cy="32" r="24" fill="none" stroke="#B08D57" stroke-width="1"/>
-    <path d="M32 4l4 24-4 4-4-4zM32 60l-4-24 4-4 4 4zM4 32l24-4 4 4-4 4zM60 32l-24 4-4-4 4-4z" fill="#8A2E2E" opacity=".9"/>
-    <path d="M18 18l11 10-1 1zM46 46l-11-10 1-1zM46 18l-10 11-1-1zM18 46l10-11 1 1z" fill="#B08D57"/>
-    <circle cx="32" cy="32" r="10" fill="#F4F1EA" stroke="#8A2E2E" stroke-width="1.5"/>
-    <path d="M25.5 27.5l2.6 9 3.9-7 3.9 7 2.6-9" fill="none" stroke="#2D241E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-  </svg>`;
+  // Logo officiel Willbac Chronicles (W dans une rose des vents), tiré du fichier Canva.
+  const LOGO = `<img class="logo" src="assets/logo.png?v=1" alt="" />`;
 
   window.CDC = { client, ensureSession, rpc, syncClock, now, msUntil, fmtChrono, fmtTime, esc, norm, toast, icon, LOGO, POSTES, POSTE_LABEL };
 })();
