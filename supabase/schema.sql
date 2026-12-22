@@ -24,6 +24,8 @@ create table if not exists public.cdc_game (
   org_code text not null,
   updated_at timestamptz not null default now()
 );
+-- Ajouts (ré-exécutable sur une base existante).
+alter table public.cdc_game add column if not exists started boolean not null default false;  -- partie lancée par le Gardien
 
 -- Les personnages de la soirée (importés avant le jeu).
 create table if not exists public.cdc_characters (
@@ -37,6 +39,8 @@ create table if not exists public.cdc_characters (
   charme_poste text check (charme_poste in ('tresorier', 'commandant', 'ceremonies')),
   created_at timestamptz not null default now()
 );
+-- Nom de personnage facultatif choisi par le joueur (« Lady Margaret »), en plus du rôle.
+alter table public.cdc_characters add column if not exists persona text check (persona is null or length(persona) between 1 and 40);
 
 -- Lien entre une session anonyme Supabase (un téléphone ou l'ordinateur du Gardien) et un personnage.
 create table if not exists public.cdc_devices (
@@ -174,7 +178,7 @@ create or replace function public.cdc__candidates_json(p_poste text)
 returns json language sql stable security definer
 set search_path = public
 as $$
-  select coalesce(json_agg(json_build_object('id', c.id, 'name', c.name) order by c.name), '[]'::json)
+  select coalesce(json_agg(json_build_object('id', c.id, 'name', c.name, 'persona', c.persona) order by c.name), '[]'::json)
     from public.cdc_candidates k join public.cdc_characters c on c.id = k.character_id
    where k.poste = p_poste and not c.desargente
 $$;
@@ -230,12 +234,13 @@ set search_path = public
 as $$
   select json_build_object(
     'login_open', (select login_open from public.cdc_game where id = 1),
-    'characters', coalesce((select json_agg(json_build_object('id', id, 'name', name, 'claimed', pin_hash is not null)
+    'characters', coalesce((select json_agg(json_build_object('id', id, 'name', name, 'persona', persona, 'claimed', pin_hash is not null)
                                             order by name) from public.cdc_characters), '[]'::json))
 $$;
 
 -- Première connexion : le joueur choisit son code. Ensuite : il le retape sur un autre téléphone.
-create or replace function public.cdc_login(p_character uuid, p_pin text)
+drop function if exists public.cdc_login(uuid, text);
+create or replace function public.cdc_login(p_character uuid, p_pin text, p_persona text default null)
 returns json language plpgsql volatile security definer
 set search_path = public
 as $$
@@ -256,7 +261,8 @@ begin
       raise exception 'La connexion n''est pas encore ouverte : attends le signal du Gardien';
     end if;
     update public.cdc_characters
-       set pin_hash = extensions.crypt(p_pin, extensions.gen_salt('bf', 6)), claimed_at = now(), pin_failures = 0
+       set pin_hash = extensions.crypt(p_pin, extensions.gen_salt('bf', 6)), claimed_at = now(), pin_failures = 0,
+           persona = coalesce(nullif(left(regexp_replace(trim(coalesce(p_persona, '')), '\s+', ' ', 'g'), 40), ''), persona)
      where id = c.id;
     v_first := true;
   elsif c.pin_hash <> extensions.crypt(p_pin, c.pin_hash) then
@@ -293,18 +299,18 @@ declare
 begin
   select * into g from public.cdc_game where id = 1;
   if v_me is null then
-    return json_build_object('server_now', now(), 'login_open', g.login_open, 'me', null,
+    return json_build_object('server_now', now(), 'login_open', g.login_open, 'started', g.started, 'me', null,
                              'vote', json_build_object('status', g.vote_status));
   end if;
   select * into c from public.cdc_characters where id = v_me;
   if g.vote_status = 'ferme' then
-    return json_build_object('server_now', now(), 'login_open', g.login_open,
-                             'me', json_build_object('id', c.id, 'name', c.name),
+    return json_build_object('server_now', now(), 'login_open', g.login_open, 'started', g.started,
+                             'me', json_build_object('id', c.id, 'name', c.name, 'persona', c.persona),
                              'vote', json_build_object('status', 'ferme'));
   end if;
   select coalesce(json_agg(json_build_object(
            'right_id', vr.id, 'poste', vr.poste,
-           'for_name', case when vr.for_id <> v_me then f.name end,
+           'for_name', case when vr.for_id <> v_me then coalesce(f.persona || ' · ', '') || f.name end,
            'candidates', public.cdc__candidates_json(vr.poste))
          order by array_position(array['tresorier','commandant','ceremonies'], vr.poste), vr.for_id <> v_me), '[]'::json)
     into v_sections
@@ -313,8 +319,8 @@ begin
   select exists (select 1 from public.cdc_ballots b join public.cdc_vote_rights vr on vr.id = b.right_id
                   where vr.voter_id = v_me) into v_done;
   return json_build_object(
-    'server_now', now(), 'login_open', g.login_open,
-    'me', json_build_object('id', c.id, 'name', c.name),
+    'server_now', now(), 'login_open', g.login_open, 'started', g.started,
+    'me', json_build_object('id', c.id, 'name', c.name, 'persona', c.persona),
     'vote', json_build_object('status', g.vote_status, 'ends_at', g.vote_ends_at,
                               'desargente', c.desargente, 'done', v_done,
                               'sections', case when v_done then '[]'::json else v_sections end));
@@ -370,12 +376,12 @@ begin
   select * into g from public.cdc_game where id = 1;
   return json_build_object(
     'server_now', now(),
-    'game', json_build_object('login_open', g.login_open, 'vote_status', g.vote_status,
+    'game', json_build_object('login_open', g.login_open, 'started', g.started, 'vote_status', g.vote_status,
                               'vote_seconds', g.vote_seconds, 'vote_opened_at', g.vote_opened_at,
                               'vote_ends_at', g.vote_ends_at),
     'characters', (
       select coalesce(json_agg(json_build_object(
-               'id', c.id, 'rank', c.rank, 'name', c.name,
+               'id', c.id, 'rank', c.rank, 'name', c.name, 'persona', c.persona,
                'claimed', c.pin_hash is not null, 'locked', c.pin_failures >= 5,
                'devices', (select count(*) from public.cdc_devices d where d.character_id = c.id),
                'desargente', c.desargente, 'charme_poste', c.charme_poste,
@@ -423,6 +429,17 @@ begin
   perform public.cdc__log(case when p_open then 'connexion_ouverte' else 'connexion_fermee' end, null);
 end $$;
 
+-- Lancement de la partie : les joueurs connectés quittent l'écran d'attente.
+create or replace function public.cdc_org_set_started(p_started boolean)
+returns void language plpgsql volatile security definer
+set search_path = public
+as $$
+begin
+  perform public.cdc__require_org();
+  update public.cdc_game set started = coalesce(p_started, false), updated_at = now() where id = 1;
+  perform public.cdc__log(case when p_started then 'partie_lancee' else 'partie_en_attente' end, null);
+end $$;
+
 -- Import de la préparation (Google Sheet ou fichier). p_replace = repartir de zéro.
 -- p_characters : [{rank, name}] ; p_goods : [{name, kind, influence, value_po, owner}] (owner = nom du personnage).
 create or replace function public.cdc_org_import(p_characters jsonb, p_goods jsonb, p_replace boolean)
@@ -445,7 +462,7 @@ begin
     delete from public.cdc_goods;
     delete from public.cdc_characters;  -- appareils, ralliements, candidatures suivent (cascade)
     update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
-                               login_open = false, updated_at = now() where id = 1;
+                               login_open = false, started = false, updated_at = now() where id = 1;
   end if;
   for e in select * from jsonb_array_elements(coalesce(p_characters, '[]'::jsonb)) loop
     if coalesce(trim(e->>'name'), '') = '' then continue; end if;
@@ -556,6 +573,21 @@ begin
   insert into public.cdc_candidates(character_id, poste) values (p_id, p_poste)
   on conflict (character_id) do update set poste = excluded.poste;
   perform public.cdc__log('candidature', jsonb_build_object('personnage', p_id, 'poste', p_poste));
+end $$;
+
+-- Le Gardien corrige ou efface le nom de personnage d'un joueur (null ou vide = effacer).
+create or replace function public.cdc_org_set_persona(p_id uuid, p_persona text)
+returns void language plpgsql volatile security definer
+set search_path = public
+as $$
+declare v_name text;
+begin
+  perform public.cdc__require_org();
+  update public.cdc_characters
+     set persona = nullif(left(regexp_replace(trim(coalesce(p_persona, '')), '\s+', ' ', 'g'), 40), '')
+   where id = p_id returning name into v_name;
+  if v_name is null then raise exception 'Personnage introuvable'; end if;
+  perform public.cdc__log('nom_personnage', jsonb_build_object('personnage', v_name, 'nom', p_persona));
 end $$;
 
 create or replace function public.cdc_org_reset_pin(p_id uuid)

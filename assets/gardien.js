@@ -1,6 +1,6 @@
 // Écran du Gardien des Sceaux (ordinateur) : registre des biens, joueurs, candidats, vote, préparation, journal.
 (function () {
-  const { rpc, syncClock, msUntil, fmtChrono, fmtTime, esc, norm, toast, LOGO, POSTES, POSTE_LABEL } = window.CDC;
+  const { who, rpc, syncClock, msUntil, fmtChrono, fmtTime, esc, norm, toast, LOGO, POSTES, POSTE_LABEL } = window.CDC;
   const main = document.getElementById("g-main");
   const statusEl = document.getElementById("g-status");
   document.getElementById("logo").innerHTML = LOGO;
@@ -13,9 +13,9 @@
   const KINDS = { mineur: "Mineur", notable: "Notable", majeur: "Majeur" };
 
   const ch = id => D.characters.find(c => c.id === id);
-  const chName = id => (ch(id) || {}).name || "—";
+  const chName = id => who(ch(id));
   const charOptions = (sel, empty) => `<option value="">${esc(empty || "—")}</option>` +
-    D.characters.map(c => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}${c.desargente ? " (désargenté)" : ""}</option>`).join("");
+    D.characters.map(c => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(who(c))}${c.desargente ? " (désargenté)" : ""}</option>`).join("");
   const posteOptions = (sel, empty) => (empty !== undefined ? `<option value="">${esc(empty)}</option>` : "") +
     POSTES.map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(l)}</option>`).join("");
 
@@ -79,6 +79,7 @@
     statusEl.innerHTML = `
       <span class="pill ${g.login_open ? "on" : ""}">Connexion ${g.login_open ? "ouverte" : "fermée"}</span>
       <span class="pill">${conn} / ${D.characters.length} connectés</span>
+      <span class="pill ${g.started ? "on" : ""}">Partie ${g.started ? "lancée" : "en attente"}</span>
       <span class="pill ${g.vote_status === "ouvert" ? "red" : ""}">Vote ${{ ferme: "pas ouvert", ouvert: "en cours", clos: "clos" }[g.vote_status]}</span>`;
   }
 
@@ -108,16 +109,18 @@
   // ---------- Joueurs ----------
   function paneJoueurs(pane) {
     const q = norm(filters.joueurs);
-    const rows = D.characters.filter(c => !q || norm(c.name).includes(q));
+    const rows = D.characters.filter(c => !q || norm(c.name + " " + (c.persona || "")).includes(q));
     const voteOpen = D.game.vote_status === "ouvert";
     pane.innerHTML = `<div class="g-bar"><input id="f-j" placeholder="Filtrer les personnages" value="${esc(filters.joueurs)}" />
       <label><input type="checkbox" id="login-open" ${D.game.login_open ? "checked" : ""}/> Connexion des joueurs ouverte</label>
+      <label><input type="checkbox" id="started" ${D.game.started ? "checked" : ""}/> Partie lancée (fin de l'écran d'attente)</label>
       ${voteOpen ? `<span class="warn small" style="margin:0">Vote en cours : désargenté, Charme et ralliements sont figés.</span>` : ""}</div>
-      <table class="tab"><tr><th>Rang</th><th>Personnage</th><th>Connexion</th><th>Voix</th><th>Biens</th><th>Candidat</th><th>Ralliement (rallié par)</th><th>Charme</th><th>Désargenté</th><th>Code</th></tr>
+      <table class="tab"><tr><th>Rang</th><th>Personnage</th><th>Nom (joueur)</th><th>Connexion</th><th>Voix</th><th>Biens</th><th>Candidat</th><th>Ralliement (rallié par)</th><th>Charme</th><th>Désargenté</th><th>Code</th></tr>
       ${rows.map(c => {
         const r = c.rallie_par;
         return `<tr class="${c.desargente ? "dead" : ""}" data-id="${c.id}">
           <td>${c.rank ?? ""}</td><td><b>${esc(c.name)}</b></td>
+          <td class="keep"><input data-persona value="${esc(c.persona || "")}" maxlength="40" placeholder="—" style="max-width:150px" /></td>
           <td class="keep">${c.locked ? `<span class="tie">bloqué</span>` : c.claimed ? `✓ ${c.devices > 1 ? `(${c.devices} appareils)` : ""}` : `<span class="muted">pas encore</span>`}</td>
           <td class="num">${c.voix}</td><td class="num">${c.goods}</td>
           <td class="keep"><select data-cand ${voteOpen || c.desargente ? "disabled" : ""}>${posteOptions(c.candidat, "—")}</select></td>
@@ -131,10 +134,16 @@
     const f = document.getElementById("f-j");
     f.oninput = () => { filters.joueurs = f.value; const pos = f.selectionStart; paneJoueurs(pane); const n = document.getElementById("f-j"); n.focus(); n.setSelectionRange(pos, pos); };
     document.getElementById("login-open").onchange = e => act("cdc_org_set_login_open", { p_open: e.target.checked }, e.target.checked ? "Connexion ouverte" : "Connexion fermée");
+    document.getElementById("started").onchange = e => {
+      if (e.target.checked && !confirm("Lancer la partie ? Les joueurs connectés quittent l'écran d'attente.")) { e.target.checked = false; return; }
+      act("cdc_org_set_started", { p_started: e.target.checked }, e.target.checked ? "Partie lancée" : "Retour à l'écran d'attente");
+    };
     pane.querySelectorAll("tr[data-id]").forEach(tr => {
       const id = tr.dataset.id, c = ch(id);
       const q = s => tr.querySelector(s);
       if (q("[data-charme]")) q("[data-charme]").onchange = e => act("cdc_org_set_charme", { p_id: id, p_poste: e.target.value || null }, "Charme enregistré");
+      if (q("[data-persona]")) q("[data-persona]").onchange = e =>
+        act("cdc_org_set_persona", { p_id: id, p_persona: e.target.value.trim() || null }, e.target.value.trim() ? "Nom enregistré" : "Nom effacé");
       if (q("[data-cand]")) q("[data-cand]").onchange = e => {
         const p = e.target.value || null;
         const ok = p ? confirm(`${c.name} candidat·e : ${POSTE_LABEL[p]}. La caution de 5 po est-elle payée ?`)
@@ -335,7 +344,8 @@
       <div id="p-preview"></div></div>
       <div class="card"><h3>Avant la soirée</h3>
         <ul><li>Ouvre la connexion des joueurs au signal (onglet Joueurs, ou ici) : <label><input type="checkbox" id="p-login" ${g.login_open ? "checked" : ""}/> connexion ouverte</label></li>
-        <li>Le joueur scanne le QR code, choisit son personnage et crée un code à 4 chiffres.</li>
+        <li>Le joueur scanne le QR code, choisit son personnage et crée un code à 4 chiffres. Il voit ensuite l'écran d'attente.</li>
+        <li>Au début du jeu, coche « Partie lancée » (onglet Joueurs) : l'écran d'attente disparaît sur tous les téléphones.</li>
         <li>« Je ne peux pas me connecter » : onglet Joueurs, bouton Réinitialiser sur son personnage.</li></ul></div>`;
     const $ = id => document.getElementById(id);
     $("p-login").onchange = e => act("cdc_org_set_login_open", { p_open: e.target.checked }, e.target.checked ? "Connexion ouverte" : "Connexion fermée");
@@ -456,7 +466,9 @@
     vote_ouvert: d => `Vote ouvert (${d.secondes} s, ${d.droits} sections)`, vote_clos: () => "Vote clos", vote_remis_a_zero: () => "Vote remis à zéro",
     vote: d => `A voté : ${chName(d.votant)}`, vote_saisi_mj: d => `Vote saisi par le Gardien : ${chName(d.votant)}`,
     import: d => `Import : ${d.personnages} personnages, ${d.biens} biens${d.remplacement ? " (remise à zéro)" : ""}`,
-    connexion_ouverte: () => "Connexion des joueurs ouverte", connexion_fermee: () => "Connexion des joueurs fermée", gardien_connecte: () => "Gardien connecté"
+    connexion_ouverte: () => "Connexion des joueurs ouverte", connexion_fermee: () => "Connexion des joueurs fermée",
+    partie_lancee: () => "Partie lancée", partie_en_attente: () => "Partie remise en attente",
+    nom_personnage: d => d.nom ? `Nom de personnage : ${d.personnage} → ${d.nom}` : `Nom de personnage effacé : ${d.personnage}`, gardien_connecte: () => "Gardien connecté"
   };
   function paneJournal(pane) {
     pane.innerHTML = `<table class="tab"><tr><th>Heure</th><th>Événement</th></tr>${D.log.map(l =>

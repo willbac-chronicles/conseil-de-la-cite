@@ -1,7 +1,7 @@
 // Onglet Voter : connexion au personnage (code à 4 chiffres) puis vote des 3 postes sur un seul écran.
 // Le joueur ne voit jamais ses voix ni les résultats.
 (function () {
-  const { rpc, syncClock, msUntil, fmtChrono, esc, norm, toast, icon, POSTE_LABEL } = window.CDC;
+  const { rpc, syncClock, msUntil, fmtChrono, esc, norm, toast, icon, LOGO, POSTE_LABEL, who } = window.CDC;
   const view = document.getElementById("view-vote");
   const dot = document.getElementById("vote-dot");
   let state = null;          // dernier état serveur
@@ -54,7 +54,7 @@
     if (!active) return;
     // Ne pas effacer l'écran du joueur pendant qu'il choisit, sauf changement d'état.
     const key = JSON.stringify([step, state && state.me && state.me.id, state && state.vote.status, state && state.vote.done,
-      state && state.vote.sections && state.vote.sections.map(s => [s.right_id, s.candidates.length]), state && state.login_open]);
+      state && state.vote.sections && state.vote.sections.map(s => [s.right_id, s.candidates.length]), state && state.login_open, state && state.started]);
     if (!force && key === lastKey) return updateChrono();
     lastKey = key;
     if (step === "loading") { view.innerHTML = loading(); return; }
@@ -73,9 +73,9 @@
       characters = r.characters;
       const draw = () => {
         const q = norm(document.getElementById("who-q").value);
-        const l = characters.filter(c => !q || norm(c.name).includes(q));
+        const l = characters.filter(c => !q || norm(c.name + " " + (c.persona || "")).includes(q));
         document.getElementById("who-list").innerHTML = l.length ? l.map(c =>
-          `<li><button data-id="${c.id}"><span>${esc(c.name)}</span><span class="tag">${c.claimed ? "déjà connecté" : ""}</span></button></li>`).join("")
+          `<li><button data-id="${c.id}"><span>${esc(c.name)}${c.persona ? ` <span class="tag">· ${esc(c.persona)}</span>` : ""}</span><span class="tag">${c.claimed ? "déjà connecté" : ""}</span></button></li>`).join("")
           : `<li class="muted">${characters.length ? "Aucun personnage à ce nom." : "Les personnages ne sont pas encore inscrits."}</li>`;
       };
       document.getElementById("who-q").oninput = draw;
@@ -104,7 +104,10 @@
         : "Ce personnage a déjà un code. Tape-le. Si ce n'est pas toi qui l'as créé, va voir le Gardien des Sceaux avec ta fiche."}</p>
       <input class="field pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" />
       ${first ? `<input class="field pin" id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" style="margin-top:8px" aria-label="Retape le code" />
-      <p class="small muted center">Retape-le une seconde fois.</p>` : ""}
+      <p class="small muted center">Retape-le une seconde fois.</p>
+      <label class="small" style="display:block;margin-top:12px"><b>Ton nom de personnage</b> <span class="muted">(facultatif)</span>
+        <input class="field" id="persona" maxlength="40" autocomplete="off" placeholder="Ex. : Lady Margaret, Maître Corbin…" style="margin-top:4px" /></label>
+      <p class="small muted">Il s'affichera avec ton rôle : « ${esc("Lady Margaret")} · ${esc(chosen.name)} ».</p>` : ""}
       <button class="btn full" id="pin-ok" style="margin-top:12px">${first ? "Créer mon code" : "Me connecter"}</button></div>`;
     document.getElementById("pin-back").onclick = () => setStep("pick");
     document.getElementById("pin").focus();
@@ -113,9 +116,10 @@
       if (!/^\d{4}$/.test(pin)) return toast("Le code doit faire 4 chiffres.", "red");
       if (first && document.getElementById("pin2").value.trim() !== pin) return toast("Les deux codes ne sont pas identiques.", "red");
       try {
-        const r = await rpc("cdc_login", { p_character: chosen.id, p_pin: pin });
+        const persona = first ? document.getElementById("persona").value.trim().replace(/\s+/g, " ") : "";
+        const r = await rpc("cdc_login", { p_character: chosen.id, p_pin: pin, p_persona: persona || null });
         if (!r.ok) return toast(`${r.error}. ${r.left > 0 ? `Encore ${r.left} essai${r.left > 1 ? "s" : ""}.` : "Va voir le Gardien."}`, "red");
-        toast(`Bienvenue, ${r.name}`, "green");
+        toast(`Bienvenue, ${persona || r.name}`, "green");
         step = "main";
         await refresh();
         render(true);
@@ -125,10 +129,23 @@
 
   function renderMain() {
     const s = state, v = s.vote;
-    const head = `<div class="g-bar" style="justify-content:space-between"><span>Connecté : <b>${esc(s.me.name)}</b></span>
+    const head = `<div class="g-bar" style="justify-content:space-between"><span>Connecté : <b>${esc(who(s.me))}</b></span>
       <button class="btn-link" id="logout">Ce n'est pas moi</button></div>`;
     let body;
-    if (v.status === "ferme") {
+    if (v.status === "ferme" && !s.started) {
+      body = `<div class="card attente">
+        <div class="sceau-attente">${LOGO}</div>
+        <p class="attente-sur">Le Conseil de la Cité</p>
+        <h2>Bienvenue, ${esc(s.me.persona || s.me.name)}</h2>
+        ${s.me.persona ? `<p class="attente-role">${esc(s.me.name)}</p>` : ""}
+        <div class="orn">❦</div>
+        <p>La séance n'est pas encore ouverte. Le Gardien des Sceaux donnera le signal du début de la partie.</p>
+        <p class="muted small">Garde ton téléphone : cet écran changera tout seul. En attendant, découvre les règles.</p>
+        <div class="chips" style="justify-content:center;margin-top:10px">
+          <button class="chip" data-rule="principe">Le principe du jeu</button>
+          <button class="chip" data-rule="deroule">Le déroulé de la soirée</button>
+        </div></div>`;
+    } else if (v.status === "ferme") {
       body = `<div class="card big-state">${icon("urne")}<h2>Le vote n'est pas encore ouvert</h2>
         <p class="muted">Il ouvrira à 21:20, au signal du Gardien des Sceaux. Garde cet onglet sous la main : l'écran de vote apparaîtra tout seul.</p>
         <button class="btn ghost" data-rule="voter">Comment ça marche ?</button></div>`;
@@ -146,7 +163,7 @@
         ${v.sections.map(sec => `<section class="section-vote ${sec.for_name ? "deleg" : ""}">
           <h3>${esc(POSTE_LABEL[sec.poste])}</h3>
           ${sec.for_name ? `<div class="pour">Vote délégué : avec les voix de ${esc(sec.for_name)}</div>` : ""}
-          ${sec.candidates.map(c => `<button class="cand ${picked[sec.right_id] === c.id ? "sel" : ""}" data-r="${sec.right_id}" data-c="${c.id}"><span class="rond"></span>${esc(c.name)}</button>`).join("")}
+          ${sec.candidates.map(c => `<button class="cand ${picked[sec.right_id] === c.id ? "sel" : ""}" data-r="${sec.right_id}" data-c="${c.id}"><span class="rond"></span><span>${c.persona ? `${esc(c.persona)} <span class="tag">· ${esc(c.name)}</span>` : esc(c.name)}</span></button>`).join("")}
         </section>`).join("")}
         <button class="btn full" id="send">Envoyer mon vote</button>`;
     }
@@ -156,8 +173,7 @@
       try { await rpc("cdc_logout"); } catch (e) { /* ignoré */ }
       state.me = null; picked = {}; setStep("pick");
     };
-    const rule = view.querySelector("[data-rule]");
-    if (rule) rule.onclick = () => { location.hash = "regle/" + rule.dataset.rule; };
+    view.querySelectorAll("[data-rule]").forEach(b => { b.onclick = () => { location.hash = "regle/" + b.dataset.rule; }; });
     view.querySelectorAll(".cand").forEach(b => b.onclick = () => {
       picked[b.dataset.r] = b.dataset.c;
       b.parentElement.querySelectorAll(".cand").forEach(x => x.classList.toggle("sel", x === b));

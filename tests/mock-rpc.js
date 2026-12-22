@@ -21,7 +21,7 @@
   const reqOrg = db => { if (!isOrg(db)) err("Accès réservé au Gardien des Sceaux"); };
   const log = (db, kind, detail) => db.log.unshift({ id: db.log.length + 1, at: new Date().toISOString(), kind, detail });
   const candsJson = (db, p) => db.cands.filter(k => k.poste === p).map(k => db.chars.find(c => c.id === k.character_id))
-    .filter(c => !c.desargente).map(c => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
+    .filter(c => !c.desargente).map(c => ({ id: c.id, name: c.name, persona: c.persona || null })).sort((a, b) => a.name.localeCompare(b.name));
   function cast(db, voter, choices, byOrg) {
     const mine = db.rights.filter(r => r.voter_id === voter);
     if (!mine.length) err("Ce joueur n'a pas de vote à déposer");
@@ -35,13 +35,13 @@
     log(db, byOrg ? "vote_saisi_mj" : "vote", { votant: voter });
   }
   const F = {
-    cdc_list_characters: db => ({ login_open: db.game.login_open, characters: db.chars.map(c => ({ id: c.id, name: c.name, claimed: !!c.pin })).sort((a, b) => a.name.localeCompare(b.name)) }),
+    cdc_list_characters: db => ({ login_open: db.game.login_open, characters: db.chars.map(c => ({ id: c.id, name: c.name, persona: c.persona || null, claimed: !!c.pin })).sort((a, b) => a.name.localeCompare(b.name)) }),
     cdc_login: (db, a) => {
       const c = db.chars.find(x => x.id === a.p_character) || err("Personnage introuvable");
       if (!/^\d{4}$/.test(a.p_pin || "")) err("Le code doit faire 4 chiffres");
       if (c.fails >= 5) err("Trop d'essais : va voir le Gardien des Sceaux avec ta fiche");
       let first = false;
-      if (!c.pin) { if (!db.game.login_open) err("La connexion n'est pas encore ouverte : attends le signal du Gardien"); c.pin = a.p_pin; first = true; }
+      if (!c.pin) { if (!db.game.login_open) err("La connexion n'est pas encore ouverte : attends le signal du Gardien"); c.pin = a.p_pin; first = true; if (a.p_persona) c.persona = String(a.p_persona).trim().slice(0, 40); }
       else if (c.pin !== a.p_pin) { c.fails++; return { ok: false, error: "Code incorrect", left: Math.max(0, 5 - c.fails) }; }
       c.fails = 0;
       db.devices[uid()] = { character_id: c.id };
@@ -51,7 +51,7 @@
     cdc_logout: db => { if (db.devices[uid()]) db.devices[uid()].character_id = null; },
     cdc_get_my_state: db => {
       const g = db.game, m = me(db), c = db.chars.find(x => x.id === m);
-      const base = { server_now: new Date().toISOString(), login_open: g.login_open, me: c ? { id: c.id, name: c.name } : null };
+      const base = { server_now: new Date().toISOString(), login_open: g.login_open, started: !!g.started, me: c ? { id: c.id, name: c.name, persona: c.persona || null } : null };
       if (!c) return { ...base, vote: { status: g.vote_status } };
       if (g.vote_status === "ferme") return { ...base, vote: { status: "ferme" } };
       const mine = db.rights.filter(r => r.voter_id === m).sort((a, b) => P.indexOf(a.poste) - P.indexOf(b.poste) || (a.for_id !== m) - (b.for_id !== m));
@@ -71,7 +71,7 @@
       const voted = new Set(db.ballots.map(b => db.rights.find(r => r.id === b.right_id).voter_id));
       const voters = [...new Set(db.rights.map(r => r.voter_id))];
       return { server_now: new Date().toISOString(), game: db.game,
-        characters: db.chars.map(c => ({ id: c.id, rank: c.rank, name: c.name, claimed: !!c.pin, locked: c.fails >= 5,
+        characters: db.chars.map(c => ({ id: c.id, rank: c.rank, name: c.name, persona: c.persona || null, claimed: !!c.pin, locked: c.fails >= 5,
           devices: Object.values(db.devices).filter(d => d.character_id === c.id).length, desargente: c.desargente, charme_poste: c.charme_poste,
           voix: voix(db, c.id), goods: db.goods.filter(g => g.owner_id === c.id).length,
           rallie_par: (r => r ? { payeur_id: r.payeur_id, poste: r.poste } : null)(db.ral.find(r => r.rallie_id === c.id)),
@@ -81,6 +81,8 @@
         log: db.log.slice(0, 60) };
     },
     cdc_org_set_login_open: (db, a) => { reqOrg(db); db.game.login_open = !!a.p_open; log(db, a.p_open ? "connexion_ouverte" : "connexion_fermee"); },
+    cdc_org_set_persona: (db, a) => { reqOrg(db); const c = db.chars.find(x => x.id === a.p_id); c.persona = (a.p_persona || "").trim().slice(0, 40) || null; log(db, "nom_personnage", { personnage: c.name, nom: c.persona }); },
+    cdc_org_set_started: (db, a) => { reqOrg(db); db.game.started = !!a.p_started; log(db, a.p_started ? "partie_lancee" : "partie_en_attente"); },
     cdc_org_set_owner: (db, a) => { reqOrg(db); const g = db.goods.find(x => x.id === a.p_good); g.owner_id = a.p_owner; log(db, "bien", { bien: g.name, detenteur: a.p_owner ? db.chars.find(c => c.id === a.p_owner).name : "banque" }); },
     cdc_org_set_desargente: (db, a) => { reqOrg(db); db.chars.find(c => c.id === a.p_id).desargente = !!a.p_value; },
     cdc_org_set_charme: (db, a) => { reqOrg(db); db.chars.find(c => c.id === a.p_id).charme_poste = a.p_poste; },

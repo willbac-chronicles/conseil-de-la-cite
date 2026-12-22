@@ -15,6 +15,7 @@ Soirée : mar. 5 janv. 2027 chez EVA Poitiers (Wi-Fi sur place). Réponses en fr
 - Vote délégué : le payeur a une section de plus pour le poste du contrat, avec les voix du rallié ; le rallié vote pour les 2 autres postes.
 - Charme et désargentés gérés par le Gardien. Égalités à main levée, hors appli. Plan B : le Gardien saisit le vote d'un joueur.
 - Registre des biens uniquement par le Gardien ; voix = 1 + influence des biens. Les pièces restent physiques (pas de suivi de l'argent).
+- Ajouts du 22 déc. 2026 : écran d'attente joueur jusqu'à « Partie lancée » (onglet Joueurs, colonne `started`) ; nom de personnage facultatif saisi à la création du code, affiché « Nom · Rôle », corrigeable par le Gardien (`persona`) ; style médiéval victorien à cadres arrondis.
 - Le Gardien pilote depuis un ordinateur. Préparation importée d'un Google Sheet, comme pour Wanted.
 
 ## Dossier

@@ -95,5 +95,7 @@
   // Logo officiel Willbac Chronicles (W dans une rose des vents), tiré du fichier Canva.
   const LOGO = `<img class="logo" src="assets/logo.png?v=1" alt="" />`;
 
-  window.CDC = { client, ensureSession, rpc, syncClock, now, msUntil, fmtChrono, fmtTime, esc, norm, toast, icon, LOGO, POSTES, POSTE_LABEL };
+  // Nom affiché : « Lady Margaret · Duc / Duchesse », ou le rôle seul.
+  const who = c => c ? (c.persona ? `${c.persona} · ${c.name}` : c.name) : "—";
+  window.CDC = { who, client, ensureSession, rpc, syncClock, now, msUntil, fmtChrono, fmtTime, esc, norm, toast, icon, LOGO, POSTES, POSTE_LABEL };
 })();
