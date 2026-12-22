@@ -1,5 +1,6 @@
 // Version joueur des règles du Conseil de la Cité, d'après le doc des règles v4 (16 déc. 2026).
 // Rien de ce qui est réservé au Gardien des Sceaux : ni matériel, ni points ouverts, ni indices sur un rôle.
+// Écrite pour le joueur (tutoiement, ton de la cité), sans consigne d'organisation.
 // Chaque fiche : l'essentiel en tête (lu en 10 secondes), le détail dessous, des mots-clés pour la recherche.
 window.CDC_REGLES = {
   version: "Règles v4 · 16 déc. 2026",
@@ -8,13 +9,13 @@ window.CDC_REGLES = {
       id: "voter",
       titre: "Voter",
       icone: "urne",
-      essentiel: "À 21:20, le Gardien ouvre le vote dans l'appli. Tu as <b>2 minutes</b> pour choisir un candidat à chacun des 3 postes, sur un seul écran. Un seul envoi, <b>définitif</b>.",
+      essentiel: "À 21:20, le Gardien des Sceaux ouvre le scrutin. Tu as <b>2 minutes</b> pour choisir ton candidat à chacun des 3 postes, sur un seul écran. Un seul envoi, <b>définitif</b>.",
       detail: `
         <h4>Le jour du vote</h4>
         <ol>
           <li>Au signal du Gardien, ouvre l'onglet <b>Voter</b>.</li>
           <li>L'écran a 3 sections : Trésorier, Commandant des armées, Maître des Cérémonies.</li>
-          <li>Choisis un candidat dans chaque section. Tu peux voter pour 3 candidats différents.</li>
+          <li>Choisis un candidat dans chaque section. Rien ne t'oblige à rester fidèle à un seul camp.</li>
           <li>Appuie sur <b>Envoyer mon vote</b>, puis confirme. Tu ne peux plus changer d'avis.</li>
         </ol>
         <h4>Tes voix</h4>
@@ -22,13 +23,13 @@ window.CDC_REGLES = {
         <h4>Cas particuliers</h4>
         <ul>
           <li><b>Vote délégué</b> : si tu as payé un contrat de ralliement, une section de plus apparaît pour le poste du contrat, avec les voix du rallié. Le rallié ne vote que pour les deux autres postes.</li>
-          <li><b>Désargenté·e</b> : tu ne votes plus.</li>
-          <li><b>Charme</b> (magie des fées) : pour un poste, les voix d'un joueur comptent double.</li>
-          <li><b>Pas de téléphone ou plus de batterie</b> : va voir le Gardien, il enregistre ton vote.</li>
+          <li><b>Si tu es désargenté·e</b> : tu ne votes plus.</li>
+          <li><b>Charme</b> (magie des fées) : pour un poste, les voix d'un joueur peuvent compter double.</li>
+          <li><b>Pas de téléphone ou plus de batterie</b> : va voir le Gardien, il recueille ton vote.</li>
         </ul>
         <h4>Résultat</h4>
-        <p>Le Gardien proclame les 3 élus (majorité relative). Personne ne voit les résultats dans l'appli.</p>
-        <p><b>Égalité</b> : discours de 30 s pour chaque ex aequo, puis vote à main levée, 1 personne = 1 voix.</p>`,
+        <p>Le Gardien proclame les 3 élus : à chaque poste, celui qui réunit le plus de voix l'emporte. Le résultat reste secret jusqu'à la proclamation.</p>
+        <p><b>Égalité</b> : chaque ex aequo a 30 secondes pour convaincre, puis le Conseil tranche à main levée, une personne, une voix.</p>`,
       voirAussi: ["voix", "candidature", "ralliement", "greffe"],
       motsCles: "vote voter élection élire urne bulletin chrono minute poste postes résultat égalité ex aequo main levée trésorier commandant cérémonies"
     },
@@ -45,9 +46,9 @@ window.CDC_REGLES = {
           <tr><td>Majeur</td><td>domaine, manoir, guilde</td><td>10 po et plus</td><td>+2 voix</td></tr>
         </table>
         <ul>
-          <li>Chaque bien est une <b>carte titre de propriété</b> qui porte sa valeur indicative et son influence.</li>
-          <li>Un bien appartient à celui qui tient sa carte, pour le vote comme pour les objectifs de fin de partie.</li>
-          <li>Le Gardien tient le registre des biens. Les échanges sous le manteau y sont inscrits au <b>passage au greffe</b>, avant le vote.</li>
+          <li>Chaque bien est une <b>carte titre de propriété</b>, qui porte sa valeur indicative et son influence.</li>
+          <li>Un bien appartient à celui qui tient sa carte, pour le vote comme pour ton objectif de fin de partie. Garde tes cartes à l'œil.</li>
+          <li>Le Gardien tient le registre de la cité. Ce qui s'est échangé sous le manteau y est inscrit au <b>passage au greffe</b>, avant le vote.</li>
           <li>Ton nombre de voix n'est écrit ni sur ta fiche ni dans l'appli.</li>
         </ul>`,
       voirAussi: ["greffe", "vente", "voter"],
@@ -57,14 +58,14 @@ window.CDC_REGLES = {
       id: "candidature",
       titre: "Me présenter",
       icone: "couronne",
-      essentiel: "Déclare-toi au Gardien pour <b>un seul poste</b> et paie une <b>caution de 5 po</b>, non remboursée. Candidatures closes à <b>21:05</b>.",
+      essentiel: "Déclare-toi auprès du Gardien pour <b>un seul poste</b> et verse une <b>caution de 5 po</b>, que tu ne reverras pas. Candidatures closes à <b>21:05</b>.",
       detail: `
         <ul>
           <li>Trois postes : <b>Trésorier</b>, <b>Commandant des armées</b>, <b>Maître des Cérémonies</b>.</li>
-          <li>Les candidatures sont ouvertes dès le début de la soirée.</li>
-          <li>Plusieurs candidats d'une même faction peuvent se présenter au même poste.</li>
-          <li>Un candidat assassiné perd sa candidature.</li>
-          <li><b>Discours</b> après la clôture : 1 min par candidat s'il y a 10 candidats ou moins, 30 s au-delà.</li>
+          <li>Tu peux te déclarer dès l'ouverture du Conseil.</li>
+          <li>Plusieurs membres d'une même faction peuvent briguer le même poste, au risque de partager leurs voix.</li>
+          <li>Si tu es assassiné·e, ta candidature tombe avec toi.</li>
+          <li><b>Discours</b> après la clôture : 1 minute pour convaincre le Conseil, 30 secondes seulement si plus de 10 candidats se présentent.</li>
         </ul>`,
       voirAussi: ["voter", "deroule"],
       motsCles: "candidat candidature présenter poste caution discours clôture inscrire se présenter 21:05"
@@ -73,19 +74,19 @@ window.CDC_REGLES = {
       id: "vente",
       titre: "Vendre ou acheter un bien",
       icone: "balance",
-      essentiel: "Deux façons : l'<b>acte de vente</b> enregistré (témoin, prix au moins égal à la valeur indicative) ou l'échange <b>sous le manteau</b> (prix libre, aucune protection).",
+      essentiel: "Deux voies : l'<b>acte de vente</b> en bonne et due forme (un témoin, un prix au moins égal à la valeur indicative) ou l'affaire <b>sous le manteau</b> (prix libre, aucune garantie).",
       detail: `
         <h4>Acte de vente</h4>
         <ul>
           <li>Un bien contre une somme en po, signé par le vendeur, l'acheteur et un témoin.</li>
-          <li><b>Prix minimum garanti</b> : le vendeur reçoit au moins la valeur indicative inscrite sur la carte titre. Le Gardien refuse un acte à un prix inférieur.</li>
+          <li><b>Prix minimum garanti</b> : le vendeur reçoit au moins la valeur indicative inscrite sur la carte titre. Le Gardien refuse tout acte à un prix inférieur.</li>
           <li>La carte titre change de mains au dépôt de l'acte auprès du Gardien.</li>
           <li>Un acte enregistré ne peut pas être annulé (seule exception : la magie Mirage).</li>
         </ul>
         <h4>Sous le manteau</h4>
         <ul>
-          <li>Échange ou vente de la main à la main, sans acte ni témoin, à prix libre : moins cher ou bien plus cher que la valeur indicative.</li>
-          <li>Rien n'est enregistré sur le moment, rien ne prouve l'accord. La magie Mirage ne peut pas le viser.</li>
+          <li>De la main à la main, sans acte ni témoin, au prix que vous fixez : bradé ou hors de prix.</li>
+          <li>Rien n'est enregistré sur le moment et rien ne prouve l'accord : à toi de faire confiance, ou non. La magie Mirage ne peut pas l'annuler.</li>
           <li>C'est la carte titre en main qui fait foi.</li>
           <li>Tout est régularisé au <b>passage au greffe</b>, avant le vote.</li>
         </ul>`,
@@ -96,9 +97,9 @@ window.CDC_REGLES = {
       id: "greffe",
       titre: "Passage au greffe",
       icone: "plume",
-      essentiel: "À la clôture des candidatures (21:05), si tu as obtenu un bien <b>sous le manteau</b>, déclare-le au Gardien, carte titre en main.",
+      essentiel: "À la clôture des candidatures (21:05), si tu as obtenu un bien <b>sous le manteau</b>, présente-toi au Gardien, carte titre en main.",
       detail: `
-        <p>Le Gardien met son registre à jour. Ainsi, le décompte des voix et la vérification des objectifs se font sur l'état réel des biens.</p>`,
+        <p>Le Gardien inscrit le bien à ton nom. Tes voix et ton objectif seront comptés d'après ce que tu possèdes vraiment.</p>`,
       voirAussi: ["vente", "voix"],
       motsCles: "greffe registre déclarer déclaration régulariser manteau 21:05"
     },
@@ -106,14 +107,14 @@ window.CDC_REGLES = {
       id: "ralliement",
       titre: "Contrat de ralliement",
       icone: "poignee",
-      essentiel: "Tu paies un joueur pour qu'il change de <b>faction publique</b>. Le contrat nomme <b>un poste</b> : pour ce poste, c'est toi qui votes avec ses voix. Un joueur ne peut être rallié qu'<b>une fois</b>.",
+      essentiel: "Tu achètes la loyauté d'un joueur : il change de <b>faction publique</b>. Le contrat nomme <b>un poste</b> : pour ce poste, c'est toi qui votes avec ses voix. On ne peut être rallié qu'<b>une fois</b>.",
       detail: `
         <ul>
-          <li>Disponible pour tous les joueurs, utilisation libre. Le contrat est déposé auprès du Gardien.</li>
-          <li>Le rallié compte désormais dans sa nouvelle faction publique.</li>
-          <li><b>Vote délégué</b> : pour le poste nommé, le payeur vote à la place du rallié, avec les voix du rallié. Le rallié vote lui-même pour les deux autres postes.</li>
-          <li>Un joueur ne peut signer qu'un seul contrat de ralliement comme bénéficiaire.</li>
-          <li><b>Sans effet sur une faction secrète.</b></li>
+          <li>Tout le monde peut proposer un ralliement. Le contrat signé est déposé auprès du Gardien.</li>
+          <li>Le rallié appartient désormais à sa nouvelle faction publique.</li>
+          <li><b>Vote délégué</b> : pour le poste nommé, le payeur vote à la place du rallié, avec ses voix. Le rallié garde son vote pour les deux autres postes.</li>
+          <li>Si tu as déjà été rallié·e, plus personne ne peut acheter ta loyauté.</li>
+          <li><b>Une faction secrète ne s'achète pas</b> : le ralliement ne la change pas.</li>
         </ul>`,
       voirAussi: ["voter", "factions", "fees"],
       motsCles: "ralliement rallier rallié changer de camp faction acheter un joueur vote délégué délégation contrat payeur"
@@ -122,26 +123,26 @@ window.CDC_REGLES = {
       id: "assassinat",
       titre: "Assassinat",
       icone: "dague",
-      essentiel: "Remplis un contrat (cible, condition d'exécution) et paie <b>5 po</b> au Gardien. La condition se réalise <b>en public, sans contact physique</b>. La victime devient <b>désargentée</b>.",
+      essentiel: "Remplis un contrat (cible, condition d'exécution) et verse <b>5 po</b> au Gardien. La condition se réalise <b>en public, sans contact physique</b>. La victime est <b>désargentée</b>.",
       detail: `
         <h4>Le contrat</h4>
         <ol>
-          <li>L'exécutant remplit le contrat (cible, condition d'exécution) et paie 5 po au Gardien.</li>
-          <li>Le Gardien valide la condition : une action réalisable en public, sans contact physique.</li>
-          <li>Quand la condition est remplie, l'exécutant le signale discrètement au Gardien, qui vérifie.</li>
-          <li>Le Gardien annonce l'assassinat 2 à 4 minutes plus tard, pour qu'on ne puisse pas le relier à l'exécutant.</li>
+          <li>Tu remplis le contrat : ta cible et la condition d'exécution. Tu verses 5 po au Gardien.</li>
+          <li>Le Gardien valide ta condition : une action réalisable en public, sans contact physique (faire trinquer ta cible, lui faire prononcer un mot…).</li>
+          <li>Quand la condition est remplie, glisse-le discrètement au Gardien, qui vérifie.</li>
+          <li>L'assassinat est annoncé quelques minutes plus tard : personne ne pourra remonter jusqu'à toi.</li>
         </ol>
         <ul>
-          <li>Un seul contrat actif à la fois par joueur.</li>
-          <li>Plus d'assassinat après l'appel au vote.</li>
+          <li>Un seul contrat en cours à la fois.</li>
+          <li>Plus aucun assassinat une fois l'appel au vote lancé.</li>
         </ul>
-        <h4>Être désargenté·e</h4>
+        <h4>Si tu es désargenté·e</h4>
         <ul>
-          <li>Ruinée et rayée des listes de la cité, la victime perd son droit de vote et sa candidature éventuelle.</li>
-          <li>Elle reste dans la partie : elle parle, négocie, répand des rumeurs et peut servir de témoin, mais n'achète plus rien.</li>
-          <li><b>Héritage</b> : elle peut léguer 1 ou 2 de ses biens à une personne qu'elle désigne, par l'intermédiaire du Gardien.</li>
-          <li>Les biens non légués sont mis aux enchères par le Gardien au moment suivant de la partie.</li>
-          <li>Son argent revient à la banque.</li>
+          <li>Ruiné·e et rayé·e des listes de la cité, tu perds ton droit de vote et ta candidature éventuelle.</li>
+          <li>Tu restes dans la partie : tu parles, négocies, répands des rumeurs et peux servir de témoin, mais tu n'achètes plus rien.</li>
+          <li><b>Héritage</b> : tu peux léguer 1 ou 2 de tes biens à la personne de ton choix, par l'intermédiaire du Gardien.</li>
+          <li>Les biens que tu ne lègues pas sont mis aux enchères par le Gardien.</li>
+          <li>Ton argent retourne à la banque.</li>
         </ul>`,
       voirAussi: ["fees", "voter"],
       motsCles: "assassinat assassiner tuer meurtre tueur contrat cible victime mort désargenté désargentée héritage léguer enchères"
@@ -150,12 +151,12 @@ window.CDC_REGLES = {
       id: "factions",
       titre: "Factions et victoires",
       icone: "blason",
-      essentiel: "Factions publiques : <b>Royalistes, Libertaires, Neutres</b>. Une faction gagne si au moins <b>1 siège</b> est occupé par l'un des siens (2 sièges ou plus : grande victoire). Chacun a aussi un <b>objectif personnel</b>.",
+      essentiel: "Trois factions publiques : <b>Royalistes, Libertaires, Neutres</b>. Ta faction l'emporte si au moins <b>1 siège</b> revient à l'un des siens (2 sièges ou plus : grande victoire). Tu as aussi ton propre <b>objectif personnel</b>.",
       detail: `
         <h4>Factions publiques</h4>
-        <p>Écrite sur ta fiche. Tu peux la révéler ou la cacher.</p>
+        <p>Elle est écrite sur ta fiche. À toi de l'afficher ou de la taire.</p>
         <h4>Factions secrètes</h4>
-        <p>Environ 1 joueur sur 5 pour chacune. Le joueur garde sa faction publique comme couverture.</p>
+        <p>Certains servent en secret une autre cause. Ils gardent leur faction publique comme couverture : méfie-toi des apparences.</p>
         <table>
           <tr><th>Faction</th><th>Victoire</th><th>Particularité</th></tr>
           <tr><td>Mercenaires</td><td>Au moins 2 des 3 sièges occupés par des mercenaires</td><td>Caisse noire de 10 po en plus de leur fortune</td></tr>
@@ -163,12 +164,12 @@ window.CDC_REGLES = {
         </table>
         <h4>Faction réelle</h4>
         <ul>
-          <li>Faction secrète si tu en as une, sinon faction publique (éventuellement modifiée par un ralliement).</li>
+          <li>C'est ta faction secrète si tu en as une, sinon ta faction publique (éventuellement changée par un ralliement).</li>
           <li>Un mercenaire ou une fée élu ne compte ni comme royaliste, ni comme libertaire, ni comme neutre.</li>
           <li><b>Une faction secrète ne change jamais.</b></li>
         </ul>
         <h4>Victoire personnelle</h4>
-        <p>Chaque joueur a un objectif personnel vérifiable par le Gardien à la fin (posséder un bien, finir avec X po, faire élire quelqu'un…). Le Gardien annonce qui l'a rempli.</p>
+        <p>Ta fiche te donne un objectif personnel (posséder un bien, finir avec une certaine somme, faire élire quelqu'un…). À la fin, le Gardien révèle qui a réussi.</p>
         <p>Ton <b>bien à obtenir</b> ne compte que si tu le possèdes <b>à la fin de la partie</b> : l'avoir eu puis revendu ou perdu ne suffit pas.</p>`,
       voirAussi: ["fees", "ralliement", "voix"],
       motsCles: "faction factions royaliste royalistes libertaire libertaires neutre neutres mercenaire mercenaires fée fées secrète réelle victoire gagner objectif personnel siège"
@@ -177,7 +178,7 @@ window.CDC_REGLES = {
       id: "fees",
       titre: "Magies des fées",
       icone: "etoile",
-      essentiel: "Chaque fée a <b>une</b> magie, utilisable <b>une seule fois</b>, qu'elle signale discrètement au Gardien.",
+      essentiel: "Chaque fée dispose d'<b>une</b> magie, utilisable <b>une seule fois</b>. Si c'est ton cas, glisse-le discrètement au Gardien au moment de l'utiliser.",
       detail: `
         <table>
           <tr><th>Magie</th><th>Effet</th></tr>
@@ -194,7 +195,7 @@ window.CDC_REGLES = {
       id: "argent",
       titre: "Argent et pots-de-vin",
       icone: "piece",
-      essentiel: "Les pièces sont physiques, le Gardien tient la banque. Les <b>pots-de-vin sont autorisés</b> : l'argent circule de main à main, sans contrat.",
+      essentiel: "Les pièces d'or sont bien réelles et le Gardien tient la banque. Les <b>pots-de-vin sont permis</b> : l'or passe de main en main, sans contrat.",
       detail: `
         <table>
           <tr><th>Classe</th><th>Fortune de départ</th></tr>
@@ -203,7 +204,7 @@ window.CDC_REGLES = {
           <tr><td>Aisée</td><td>15 po</td></tr>
           <tr><td>Mercenaire</td><td>Fortune de sa couverture + 10 po de caisse noire</td></tr>
         </table>
-        <p>Une promesse de vote achetée n'engage que l'honneur de celui qui la vend.</p>`,
+        <p>Une promesse de vote achetée n'engage que l'honneur de celui qui la vend. À toi de juger qui en a.</p>`,
       voirAussi: ["vente", "candidature"],
       motsCles: "argent pièce pièces po or fortune banque riche pauvre pot-de-vin pots-de-vin corruption payer acheter un vote"
     },
@@ -211,7 +212,7 @@ window.CDC_REGLES = {
       id: "deroule",
       titre: "Déroulé de la soirée",
       icone: "sablier",
-      essentiel: "Jeu libre de 19:40 à 21:05. Clôture des candidatures à <b>21:05</b>, vote à <b>21:20</b>, proclamation à 21:30.",
+      essentiel: "Intrigues libres de 19:40 à 21:05. Clôture des candidatures à <b>21:05</b>, vote à <b>21:20</b>, proclamation à 21:30.",
       detail: "__DEROULE__",
       voirAussi: ["evenements", "candidature", "voter"],
       motsCles: "déroulé programme horaire heure planning soirée quand étape fin"
@@ -220,26 +221,25 @@ window.CDC_REGLES = {
       id: "evenements",
       titre: "Événements",
       icone: "journal",
-      essentiel: "Deux éditions de <b>Lady Whistledown</b> (20:00 et 20:45) et un <b>concours d'éloquence</b> à 20:55 : le vainqueur gagne <b>8 po</b>.",
+      essentiel: "Deux éditions du <b>Whistleling</b> (20:00 et 20:45) et un <b>concours d'éloquence</b> à 20:55 : le vainqueur empoche <b>8 po</b>.",
       detail: `
         <ul>
-          <li><b>Lady Whistledown</b> : journal à potins, rumeurs vraies et fausses sur les personnages (factions, ventes, alliances). Jamais sur les personnes réelles.</li>
-          <li><b>Concours d'éloquence</b> : joutes sur des sujets absurdes, vainqueur désigné à l'applaudimètre.</li>
+          <li><b>Publication du Whistleling</b> : le journal qu'attend toute la haute société, qui propage les dernières rumeurs et les potins de la cité. Tout n'y est pas vrai, mais tout le monde le lit.</li>
+          <li><b>Concours d'éloquence</b> : des joutes oratoires sur les sujets les plus inattendus. C'est l'assemblée qui désigne le vainqueur, par ses applaudissements.</li>
         </ul>`,
       voirAussi: ["deroule"],
-      motsCles: "événement événements lady whistledown journal potin potins rumeur rumeurs éloquence concours joute applaudimètre"
+      motsCles: "événement événements whistleling whistledown journal potin potins rumeur rumeurs éloquence concours joute applaudimètre"
     },
     {
       id: "principe",
       titre: "Le jeu en bref",
       icone: "rose",
-      essentiel: "La cité renouvelle son Conseil : <b>3 postes</b> à pourvoir. Tous votent, chacun peut se présenter. Promesses, pots-de-vin et coups bas sont permis.",
+      essentiel: "La cité renouvelle son Conseil : <b>3 postes</b> à pourvoir. Tout le monde vote, chacun peut se présenter. Promesses, pots-de-vin et coups bas sont permis.",
       detail: `
         <ul>
-          <li>Ta <b>fiche de personnage</b>, ouverte au signal : métier, classe, fortune, biens, faction publique, faction secrète éventuelle, bien à obtenir, objectif personnel, et pour certains un atout.</li>
-          <li>Le <b>Gardien des Sceaux</b> (le meneur de jeu) assiste au Conseil sans en être membre et ne vote pas. Il tient la banque, enregistre les contrats, gère le vote et arbitre.</li>
-          <li>Tous les contrats sont déposés auprès du Gardien, qui les enregistre. Un acte enregistré ne peut pas être annulé (seule exception : la magie Mirage).</li>
-          <li>Joueurs majeurs uniquement.</li>
+          <li>Ta <b>fiche de personnage</b>, que tu ouvres au signal, te dit qui tu es : métier, classe, fortune, biens, faction publique, peut-être une faction secrète, le bien que tu convoites, ton objectif personnel et, pour certains, un atout.</li>
+          <li>Le <b>Gardien des Sceaux</b> veille sur le Conseil sans en être membre et ne vote pas. Il tient la banque, enregistre les contrats, conduit le scrutin et tranche les litiges.</li>
+          <li>Tout contrat se dépose auprès du Gardien. Une fois enregistré, il ne peut plus être annulé (seule exception : la magie Mirage).</li>
         </ul>`,
       voirAussi: ["factions", "voter", "deroule"],
       motsCles: "principe règle règles but histoire conseil gardien sceaux meneur fiche personnage atout contrat"
@@ -248,15 +248,15 @@ window.CDC_REGLES = {
   // Déroulé du mar. 5 janv. 2027 (heure de Paris).
   date: "2027-01-05",
   deroule: [
-    ["19:00", "Accueil, tirage des rôles, remise des fiches scellées et des pièces"],
-    ["19:30", "Ouverture du Conseil, ouverture des fiches, règles en 10 min"],
-    ["19:40", "Jeu libre : négociations, ventes, contrats, candidatures"],
-    ["20:00", "Lady Whistledown n°1, puis jeu libre"],
-    ["20:45", "Lady Whistledown n°2"],
+    ["19:00", "Accueil, remise des fiches scellées et des pièces"],
+    ["19:30", "Ouverture du Conseil, ouverture des fiches, présentation des règles"],
+    ["19:40", "Intrigues libres : négociations, ventes, contrats, candidatures"],
+    ["20:00", "Première édition du Whistleling"],
+    ["20:45", "Seconde édition du Whistleling"],
     ["20:55", "Concours d'éloquence"],
     ["21:05", "Clôture des candidatures, passage au greffe, discours des candidats"],
     ["21:20", "Vote des 3 postes en même temps"],
-    ["21:30", "Proclamation, révélations, débriefing"],
-    ["22:00", "Fin"]
+    ["21:30", "Proclamation des élus et grandes révélations"],
+    ["22:00", "Fin de la séance"]
   ]
 };
