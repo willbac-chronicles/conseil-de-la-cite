@@ -237,7 +237,7 @@ window.CDC_REGLES = {
       essentiel: "La cité renouvelle son Conseil : <b>3 postes</b> à pourvoir. Tout le monde vote, chacun peut se présenter. Promesses, pots-de-vin et coups bas sont permis.",
       detail: `
         <ul>
-          <li>Ta <b>fiche de personnage</b>, que tu ouvres au signal, te dit qui tu es : métier, classe, fortune, biens, faction publique, peut-être une faction secrète, le bien que tu convoites, ton objectif personnel et, pour certains, un atout.</li>
+          <li>Ta <b>fiche de personnage</b>, glissée dans ta bourse dès ton arrivée, te dit qui tu es : métier, classe, fortune, biens, faction publique, peut-être une faction secrète, le bien que tu convoites, ton objectif personnel et, pour certains, un atout.</li>
           <li>Le <b>Gardien des Sceaux</b> veille sur le Conseil sans en être membre et ne vote pas. Il tient la banque, enregistre les contrats, conduit le scrutin et tranche les litiges.</li>
           <li>Tout contrat se dépose auprès du Gardien. Une fois enregistré, il ne peut plus être annulé (seule exception : la magie Mirage).</li>
         </ul>`,
@@ -248,8 +248,8 @@ window.CDC_REGLES = {
   // Déroulé du mar. 5 janv. 2027 (heure de Paris).
   date: "2027-01-05",
   deroule: [
-    ["19:00", "Accueil, remise des fiches scellées et des pièces"],
-    ["19:30", "Ouverture du Conseil, ouverture des fiches, présentation des règles"],
+    ["19:00", "Accueil : tu reçois ta bourse, tu découvres ta fiche et tu te connectes au compagnon"],
+    ["19:30", "Ouverture du Conseil, lancement de la partie et présentation des règles"],
     ["19:40", "Intrigues libres : négociations, ventes, contrats, candidatures"],
     ["20:00", "Première édition du Whistleling"],
     ["20:45", "Seconde édition du Whistleling"],
