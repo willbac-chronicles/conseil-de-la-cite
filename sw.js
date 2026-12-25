@@ -1,6 +1,6 @@
 // Lecture hors connexion : les fichiers du site sont gardés en cache, les appels au serveur jamais.
-const CACHE = "cdc-v0.9";
-const SHELL = ["./", "index.html", "config.js", "assets/styles.css?v=0.5", "assets/common.js?v=0.4", "assets/regles.js?v=0.4",
+const CACHE = "cdc-v0.10";
+const SHELL = ["./", "index.html", "config.js", "assets/styles.css?v=0.6", "assets/common.js?v=0.4", "assets/regles.js?v=0.4",
   "assets/regles-ui.js?v=0.2", "assets/vote.js?v=0.4", "assets/logo.png?v=1", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {
