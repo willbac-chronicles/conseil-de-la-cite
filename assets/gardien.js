@@ -126,7 +126,7 @@
         return `<tr class="${c.desargente ? "dead" : ""}" data-id="${c.id}">
           <td>${c.rank ?? ""}</td><td><b>${esc(c.name)}</b></td>
           <td class="keep"><input data-persona value="${esc(c.persona || "")}" maxlength="40" placeholder="—" style="max-width:150px" /></td>
-          <td class="keep">${c.locked ? `<span class="tie">bloqué</span>` : c.claimed ? `✓ ${c.devices > 1 ? `(${c.devices} appareils)` : ""}` : `<span class="muted">pas encore</span>`}</td>
+          <td class="keep">${c.locked ? `<span class="tie">bloqué</span>` : c.test ? `<span class="tag-test">test</span>` : c.claimed ? `✓ ${c.devices > 1 ? `(${c.devices} appareils)` : ""}` : `<span class="muted">pas encore</span>`}</td>
           <td class="num">${c.voix}</td><td class="num">${c.goods}</td>
           <td class="keep"><select data-cand ${voteOpen || c.desargente ? "disabled" : ""}>${posteOptions(c.candidat, "—")}</select></td>
           <td class="keep">${r ? `${esc(chName(r.payeur_id))} · ${esc(POSTE_LABEL[r.poste])} <button class="btn sm ghost" data-unrally ${voteOpen ? "disabled" : ""}>Retirer</button>`
@@ -292,7 +292,8 @@
     } else {
       ctl = `<div class="g-bar"><b>Vote clos.</b> <button class="btn ghost sm" id="v-reset">Remettre le vote à zéro</button></div>`;
     }
-    const missing = v.missing.map(id => ch(id)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+    // Seulement les joueurs connectés : les personnages sans joueur ne sont pas attendus.
+    const missing = v.missing.map(id => ch(id)).filter(c => c && c.claimed).sort((a, b) => a.name.localeCompare(b.name));
     pane.innerHTML = `<div class="card"><h3>Pilotage</h3>${ctl}
       ${g.vote_status !== "ferme" ? `<p><span class="big-num">${v.voted} / ${v.voters}</span> votants ont envoyé leur vote.</p>` : ""}
       ${g.vote_status === "ouvert" ? `<button class="btn ghost sm" id="v-reset">Remettre le vote à zéro</button>` : ""}</div>
@@ -347,6 +348,13 @@
   }
 
   // ---------- Préparation ----------
+  // Choix du i-ème joueur test : personnages libres ou déjà en test, présélection des tests actuels.
+  function testOptions(i) {
+    const tests = D.characters.filter(c => c.test).sort((a, b) => a.name.localeCompare(b.name));
+    const cur = tests[i] ? tests[i].id : "";
+    const free = D.characters.filter(c => c.test || !c.claimed).sort((a, b) => a.name.localeCompare(b.name));
+    return `<option value="">— Joueur test ${i + 1} —</option>` + free.map(c => `<option value="${c.id}" ${c.id === cur ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  }
   let prep = { characters: null, goods: null };
   function panePrep(pane) {
     const g = D.game;
@@ -362,6 +370,13 @@
         <span class="muted">ou</span> <button class="btn ghost" id="p-file">Choisir un fichier Excel (onglets Rôles et Biens)</button>
         <input type="file" id="p-input" accept=".xlsx,.xls,.ods" class="hidden" /></div>
       <div id="p-preview"></div></div>
+      <div class="card"><h3>Mode test : joueurs fictifs</h3>
+        <p>Choisis jusqu'à 5 personnages : ils comptent comme <b>connectés</b>, sans téléphone. Tu fais ensuite tout à leur place depuis cette page :
+          leurs biens (onglet Biens), candidatures et ralliements (onglets Candidats et Joueurs), et leur vote (onglet Vote, « saisir son vote »).</p>
+        <div class="g-bar">${[0, 1, 2, 3, 4].map(i => `<select data-test>${testOptions(i)}</select>`).join("")}</div>
+        <div class="g-bar"><button class="btn" id="t-set">Connecter ces joueurs test</button>
+          <button class="btn ghost" id="t-clear" ${D.characters.some(c => c.test) ? "" : "disabled"}>Retirer les joueurs test</button></div>
+        <p class="small muted">Un personnage déjà pris par un vrai joueur n'est pas proposé. « Remise à zéro » retire aussi les joueurs test.</p></div>
       <div class="card"><h3>Avant la soirée</h3>
         <ul><li>Ouvre la connexion des joueurs au signal (onglet Joueurs, ou ici) : <label><input type="checkbox" id="p-login" ${g.login_open ? "checked" : ""}/> connexion ouverte</label></li>
         <li>Le joueur scanne le QR code, choisit son personnage et crée un code à 4 chiffres. Il voit ensuite l'écran d'attente.</li>
@@ -369,6 +384,9 @@
         <li>Après un test : bouton « Remise à zéro » (onglet Joueurs). Mêmes personnages et mêmes biens qu'à l'import, tout le reste effacé.</li>
         <li>« Je ne peux pas me connecter » : onglet Joueurs, bouton Réinitialiser sur son personnage.</li></ul></div>`;
     const $ = id => document.getElementById(id);
+    const setTest = ids => act("cdc_org_set_test_players", { p_ids: ids }, ids.length ? "Joueurs test connectés" : "Joueurs test retirés");
+    $("t-set").onclick = () => setTest([...new Set([...pane.querySelectorAll("[data-test]")].map(s => s.value).filter(Boolean))]);
+    $("t-clear").onclick = () => setTest([]);
     $("p-login").onchange = e => act("cdc_org_set_login_open", { p_open: e.target.checked }, e.target.checked ? "Connexion ouverte" : "Connexion fermée");
     $("p-read").onclick = async () => {
       try {
@@ -489,7 +507,7 @@
     import: d => `Import : ${d.personnages} personnages, ${d.biens} biens${d.remplacement ? " (remise à zéro)" : ""}`,
     connexion_ouverte: () => "Connexion des joueurs ouverte", connexion_fermee: () => "Connexion des joueurs fermée",
     partie_lancee: () => "Partie lancée", partie_en_attente: () => "Partie remise en attente",
-    partie_terminee: () => "Partie terminée", partie_rouverte: () => "Partie rouverte", remise_a_zero: () => "Remise à zéro de la partie",
+    partie_terminee: () => "Partie terminée", partie_rouverte: () => "Partie rouverte", remise_a_zero: () => "Remise à zéro de la partie", joueurs_test: d => `Joueurs test : ${d.nombre}`,
     nom_personnage: d => d.nom ? `Nom de personnage : ${d.personnage} → ${d.nom}` : `Nom de personnage effacé : ${d.personnage}`, gardien_connecte: () => "Gardien connecté"
   };
   function paneJournal(pane) {

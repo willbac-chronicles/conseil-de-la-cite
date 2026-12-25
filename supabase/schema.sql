@@ -44,6 +44,7 @@ create table if not exists public.cdc_characters (
 );
 -- Nom de personnage facultatif choisi par le joueur (« Lady Margaret »), en plus du rôle.
 alter table public.cdc_characters add column if not exists persona text check (persona is null or length(persona) between 1 and 40);
+alter table public.cdc_characters add column if not exists test_player boolean not null default false;  -- joueur fictif du mode test
 
 -- Lien entre une session anonyme Supabase (un téléphone ou l'ordinateur du Gardien) et un personnage.
 create table if not exists public.cdc_devices (
@@ -318,7 +319,11 @@ begin
   if g.vote_status = 'ferme' then
     return json_build_object('server_now', now(), 'login_open', g.login_open, 'started', g.started, 'ended', g.ended,
                              'me', json_build_object('id', c.id, 'name', c.name, 'persona', c.persona),
-                             'vote', json_build_object('status', 'ferme'));
+                             'vote', json_build_object('status', 'ferme'),
+                             -- Candidats déclarés, pour les présenter avant le vote (jamais de voix).
+                             'candidates', json_build_object('tresorier', public.cdc__candidates_json('tresorier'),
+                                                             'commandant', public.cdc__candidates_json('commandant'),
+                                                             'ceremonies', public.cdc__candidates_json('ceremonies')));
   end if;
   select coalesce(json_agg(json_build_object(
            'right_id', vr.id, 'poste', vr.poste,
@@ -394,7 +399,7 @@ begin
     'characters', (
       select coalesce(json_agg(json_build_object(
                'id', c.id, 'rank', c.rank, 'name', c.name, 'persona', c.persona,
-               'claimed', c.pin_hash is not null, 'locked', c.pin_failures >= 5,
+               'claimed', c.pin_hash is not null, 'locked', c.pin_failures >= 5, 'test', c.test_player,
                'devices', (select count(*) from public.cdc_devices d where d.character_id = c.id),
                'desargente', c.desargente, 'charme_poste', c.charme_poste,
                'voix', public.cdc__voix(c.id),
@@ -478,7 +483,7 @@ begin
   delete from public.cdc_candidates where true;
   delete from public.cdc_devices where not is_organizer;
   update public.cdc_characters set pin_hash = null, pin_failures = 0, claimed_at = null, persona = null,
-                                   desargente = false, charme_poste = null where true;
+                                   desargente = false, charme_poste = null, test_player = false where true;
   update public.cdc_goods set owner_id = initial_owner_id, updated_at = now() where owner_id is distinct from initial_owner_id;
   update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
                              login_open = false, started = false, ended = false, updated_at = now() where id = 1;
@@ -643,11 +648,33 @@ as $$
 declare v_name text;
 begin
   perform public.cdc__require_org();
-  update public.cdc_characters set pin_hash = null, pin_failures = 0, claimed_at = null
+  update public.cdc_characters set pin_hash = null, pin_failures = 0, claimed_at = null, test_player = false
    where id = p_id returning name into v_name;
   if v_name is null then raise exception 'Personnage introuvable'; end if;
   delete from public.cdc_devices where character_id = p_id and not is_organizer;
   perform public.cdc__log('code_reinitialise', jsonb_build_object('personnage', v_name));
+end $$;
+
+-- Mode test : jusqu'à 5 joueurs fictifs « connectés », sans téléphone (code aléatoire, inutilisable).
+-- Le Gardien gère ensuite leurs biens, candidatures et votes depuis sa page. Remplace la sélection précédente.
+create or replace function public.cdc_org_set_test_players(p_ids uuid[])
+returns int language plpgsql volatile security definer
+set search_path = public
+as $$
+declare v_n int;
+begin
+  perform public.cdc__require_org();
+  if (select vote_status from public.cdc_game where id = 1) <> 'ferme' then raise exception 'Vote en cours : attends sa clôture'; end if;
+  if coalesce(array_length(p_ids, 1), 0) > 5 then raise exception '5 joueurs test au maximum'; end if;
+  update public.cdc_characters set pin_hash = null, pin_failures = 0, claimed_at = null, test_player = false
+   where test_player and not (id = any(coalesce(p_ids, '{}')));
+  update public.cdc_characters
+     set pin_hash = extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf', 6)),
+         pin_failures = 0, claimed_at = now(), test_player = true
+   where id = any(coalesce(p_ids, '{}')) and not test_player and pin_hash is null;
+  select count(*) into v_n from public.cdc_characters where test_player;
+  perform public.cdc__log('joueurs_test', jsonb_build_object('nombre', v_n));
+  return v_n;
 end $$;
 
 -- Ouverture du vote : les droits sont figés (voix, ralliements, Charme, désargentés).

@@ -9,7 +9,7 @@ window.CDC_REGLES = {
       id: "voter",
       titre: "Voter",
       icone: "urne",
-      essentiel: "À 21:20, le Gardien des Sceaux ouvre le scrutin. Tu as <b>2 minutes</b> pour choisir ton candidat à chacun des 3 postes, sur un seul écran. Un seul envoi, <b>définitif</b>.",
+      essentiel: "Au signal du Gardien des Sceaux, le scrutin s'ouvre. Tu as <b>2 minutes</b> pour choisir ton candidat à chacun des 3 postes, sur un seul écran. Un seul envoi, <b>définitif</b>.",
       detail: `
         <h4>Le jour du vote</h4>
         <ol>
@@ -58,7 +58,7 @@ window.CDC_REGLES = {
       id: "candidature",
       titre: "Me présenter",
       icone: "couronne",
-      essentiel: "Déclare-toi auprès du Gardien pour <b>un seul poste</b> et verse une <b>caution de 5 po</b>, que tu ne reverras pas. Candidatures closes à <b>21:05</b>.",
+      essentiel: "Déclare-toi auprès du Gardien pour <b>un seul poste</b> et verse une <b>caution de 5 po</b>, que tu ne reverras pas. Les candidatures sont closes au signal du Gardien, avant les discours.",
       detail: `
         <ul>
           <li>Trois postes : <b>Trésorier</b>, <b>Commandant des armées</b>, <b>Maître des Cérémonies</b>.</li>
@@ -68,7 +68,7 @@ window.CDC_REGLES = {
           <li><b>Discours</b> après la clôture : 1 minute pour convaincre le Conseil, 30 secondes seulement si plus de 10 candidats se présentent.</li>
         </ul>`,
       voirAussi: ["voter", "deroule"],
-      motsCles: "candidat candidature présenter poste caution discours clôture inscrire se présenter 21:05"
+      motsCles: "candidat candidature présenter poste caution discours clôture inscrire se présenter"
     },
     {
       id: "vente",
@@ -97,11 +97,11 @@ window.CDC_REGLES = {
       id: "greffe",
       titre: "Passage au greffe",
       icone: "plume",
-      essentiel: "À la clôture des candidatures (21:05), si tu as obtenu un bien <b>sous le manteau</b>, présente-toi au Gardien, carte titre en main.",
+      essentiel: "À la clôture des candidatures, si tu as obtenu un bien <b>sous le manteau</b>, présente-toi au Gardien, carte titre en main.",
       detail: `
         <p>Le Gardien inscrit le bien à ton nom. Tes voix et ton objectif seront comptés d'après ce que tu possèdes vraiment.</p>`,
       voirAussi: ["vente", "voix"],
-      motsCles: "greffe registre déclarer déclaration régulariser manteau 21:05"
+      motsCles: "greffe registre déclarer déclaration régulariser manteau"
     },
     {
       id: "ralliement",
@@ -212,16 +212,16 @@ window.CDC_REGLES = {
       id: "deroule",
       titre: "Déroulé de la soirée",
       icone: "sablier",
-      essentiel: "Intrigues libres de 19:40 à 21:05. Clôture des candidatures à <b>21:05</b>, vote à <b>21:20</b>, proclamation à 21:30.",
+      essentiel: "Intrigues libres, puis <b>clôture des candidatures</b> et discours, <b>vote</b> des 3 postes et <b>proclamation</b> des élus. Chaque étape s'ouvre au signal du Gardien.",
       detail: "__DEROULE__",
       voirAussi: ["evenements", "candidature", "voter"],
-      motsCles: "déroulé programme horaire heure planning soirée quand étape fin"
+      motsCles: "déroulé programme horaire heure planning soirée quand étape fin ordre"
     },
     {
       id: "evenements",
       titre: "Événements",
       icone: "journal",
-      essentiel: "Deux éditions du <b>Whistleling</b> (20:00 et 20:45) et un <b>concours d'éloquence</b> à 20:55 : le vainqueur empoche <b>8 po</b>.",
+      essentiel: "Deux éditions du <b>Whistleling</b> et un <b>concours d'éloquence</b>, dont le vainqueur empoche <b>8 po</b>.",
       detail: `
         <ul>
           <li><b>Publication du Whistleling</b> : le journal qu'attend toute la haute société, qui propage les dernières rumeurs et les potins de la cité. Tout n'y est pas vrai, mais tout le monde le lit.</li>

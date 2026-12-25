@@ -165,6 +165,7 @@ def main():
     st = rpc(pa, "cdc_get_my_state")
     check("avant le vote : pas de sections", st["vote"]["status"] == "ferme")
     check("partie pas lancée : écran d'attente", st["started"] is False)
+    check("avant le vote : liste des candidats fournie au joueur", set(st.get("candidates") or {}) == {"tresorier", "commandant", "ceremonies"})
     check("joueur ne peut pas lancer la partie", err(pb, "cdc_org_set_started", True) is not None)
     rpc(org, "cdc_org_set_started", True)
     check("partie lancée par le Gardien", rpc(pa, "cdc_get_my_state")["started"] is True)
@@ -254,6 +255,18 @@ def main():
     autre = next(c["id"] for c in ov["characters"] if c["id"] != g0["owner_id"])
     rpc(org, "cdc_org_set_owner", g0["id"], autre)
     rpc(org, "cdc_org_set_candidate", ids["Aldric"], "tresorier")
+    # Mode test : joueurs fictifs
+    pris = next(c["id"] for c in ov["characters"] if c["claimed"])
+    libres = [c["id"] for c in ov["characters"] if c["id"] != pris][-2:]
+    for i in libres: rpc(org, "cdc_org_reset_pin", i)
+    check("joueur ne peut pas créer de joueurs test", err(pa, "cdc_org_set_test_players", [libres[0]]) is not None)
+    check("joueurs test : 5 au maximum", err(org, "cdc_org_set_test_players", [libres[0]] * 6) is not None)
+    n = rpc(org, "cdc_org_set_test_players", libres + [pris])
+    cs = {c["id"]: c for c in rpc(org, "cdc_org_overview")["characters"]}
+    check("joueurs test : connectés et marqués, vrai joueur intact", n == 2 and all(cs[i]["claimed"] and cs[i]["test"] for i in libres) and not cs[pris]["test"])
+    rpc(org, "cdc_org_set_test_players", libres[:1])
+    cs = {c["id"]: c for c in rpc(org, "cdc_org_overview")["characters"]}
+    check("joueurs test : sélection remplacée", cs[libres[0]]["test"] and not cs[libres[1]]["test"] and not cs[libres[1]]["claimed"])
     check("joueur ne peut pas remettre à zéro", err(pa, "cdc_org_reset_game") is not None)
     rpc(org, "cdc_org_reset_game")
     ov = rpc(org, "cdc_org_overview")
@@ -262,7 +275,7 @@ def main():
     check("remise à zéro : personnages et biens gardés", len(ov["characters"]) == 6 and len(ov["goods"]) == 4)
     check("remise à zéro : bien rendu à son détenteur", next(x for x in ov["goods"] if x["id"] == g0["id"])["owner_id"] == g0["owner_id"])
     check("remise à zéro : codes, noms, candidatures, ralliements effacés",
-          not any(c["claimed"] or c["persona"] or c["candidat"] or c["rallie_par"] or c["desargente"] or c["charme_poste"] for c in ov["characters"]))
+          not any(c["claimed"] or c["test"] or c["persona"] or c["candidat"] or c["rallie_par"] or c["desargente"] or c["charme_poste"] for c in ov["characters"]))
     check("remise à zéro : joueur déconnecté", rpc(pa, "cdc_get_my_state")["me"] is None)
     check("remise à zéro : Gardien toujours connecté, journal vidé", [l["kind"] for l in ov["log"]] == ["remise_a_zero"])
 

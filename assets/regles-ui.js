@@ -27,13 +27,13 @@
   }
 
   function deroule() {
-    const e = etapeEnCours();
-    return `<table><tr><th>Heure</th><th>Étape</th></tr>${R.deroule.map(([h, t], k) =>
-      `<tr class="${e && e.i === k ? "encours" : ""}"><td>${h}</td><td>${esc(t)}</td></tr>`).join("")}</table>
+    // Pas d'heures affichées : l'ordre fait foi, chaque étape s'ouvre au signal du Gardien.
+    return `<ol class="deroule">${R.deroule.map(([, t]) => `<li>${esc(t)}</li>`).join("")}</ol>
       <p class="small muted">Discours : 1 min par candidat s'il y a 10 candidats ou moins, 30 s au-delà.</p>`;
   }
 
   function bandeau() {
+    return "";  // bandeau horaire retiré (pas d'heures affichées)
     const e = etapeEnCours();
     if (!e || !e.now) return "";
     return `<div class="now"><div class="lbl">Maintenant · ${e.now[0]}</div><div class="txt">${esc(e.now[1])}</div>

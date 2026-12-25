@@ -13,12 +13,15 @@
   let active = false;
   let sending = false;
   let lastKey = "";
+  let logoutGen = 0;
 
   function setStep(s) { step = s; render(true); }
 
   async function refresh() {
     try {
+      const gen = logoutGen;
       const s = await rpc("cdc_get_my_state");
+      if (gen !== logoutGen) return;  // réponse partie avant « Ce n'est pas moi » : ignorée
       syncClock(s.server_now);
       const wasOpen = state && state.vote && state.vote.status === "ouvert";
       state = s;
@@ -67,7 +70,7 @@
     if (!active) return;
     // Ne pas effacer l'écran du joueur pendant qu'il choisit, sauf changement d'état.
     const key = JSON.stringify([step, state && state.me && state.me.id, state && state.vote.status, state && state.vote.done,
-      state && state.vote.sections && state.vote.sections.map(s => [s.right_id, s.candidates.length]), state && state.login_open, state && state.started, state && state.ended]);
+      state && state.vote.sections && state.vote.sections.map(s => [s.right_id, s.candidates.length]), state && state.login_open, state && state.started, state && state.ended, state && state.candidates]);
     if (!force && key === lastKey) return updateChrono();
     lastKey = key;
     if (step === "loading") { view.innerHTML = loading(); return; }
@@ -144,7 +147,7 @@
 
   function renderMain() {
     const s = state, v = s.vote;
-    const head = `<div class="g-bar" style="justify-content:space-between"><span>Connecté : <b>${esc(who(s.me))}</b></span>
+    const head = `<div class="moi"><span>Connecté : <b>${esc(who(s.me))}</b></span>
       <button class="btn-link" id="logout">Ce n'est pas moi</button></div>`;
     let body;
     if (s.ended) {
@@ -164,8 +167,9 @@
         </div></div>`;
     } else if (v.status === "ferme") {
       body = `<div class="card big-state">${icon("urne")}<h2>Le vote n'est pas encore ouvert</h2>
-        <p class="muted">Il ouvrira à 21:20, au signal du Gardien des Sceaux. Garde cet onglet sous la main : l'écran de vote apparaîtra tout seul.</p>
-        <button class="btn ghost" data-rule="voter">Comment ça marche ?</button></div>`;
+        <p class="muted">Il ouvrira au signal du Gardien des Sceaux. Garde cet onglet sous la main : l'écran de vote apparaîtra tout seul.</p>
+        <button class="btn ghost" data-rule="voter">Comment ça marche ?</button></div>
+        ${candidatsHtml(s.candidates)}`;
     } else if (v.desargente) {
       body = `<div class="card big-state">${icon("dague")}<h2>Tu ne votes plus</h2><p class="muted">Désargenté·e, tu as perdu ton droit de vote. Tu restes dans la partie : parle, négocie, répands des rumeurs.</p></div>`;
     } else if (v.done) {
@@ -185,11 +189,13 @@
         <button class="btn full" id="send">Envoyer mon vote</button>`;
     }
     view.innerHTML = head + body;
-    document.getElementById("logout").onclick = async () => {
-      if (!confirm("Te déconnecter de ce personnage ?")) return;
-      try { await rpc("cdc_logout"); } catch (e) { /* ignoré */ }
-      state.me = null; picked = {}; setStep("pick");
-    };
+    document.getElementById("logout").onclick = () => modal(
+      "Ce n'est pas toi ?", `<p>Tu vas quitter le personnage <b>${esc(who(s.me))}</b> sur ce téléphone et revenir au choix du personnage.</p>`,
+      "Rester", "Changer de personnage", async () => {
+        logoutGen++;
+        try { await rpc("cdc_logout"); } catch (e) { /* ignoré */ }
+        state.me = null; picked = {}; setStep("pick");
+      });
     bindRules();
     view.querySelectorAll(".cand").forEach(b => b.onclick = () => {
       picked[b.dataset.r] = b.dataset.c;
@@ -198,6 +204,28 @@
     const send = document.getElementById("send");
     if (send) send.onclick = confirmSend;
     startTick();
+  }
+
+  // Candidats déclarés, présentés avant l'ouverture du vote.
+  function candidatsHtml(c) {
+    if (!c) return "";
+    const postes = ["tresorier", "commandant", "ceremonies"];
+    return `<div class="card candidats"><h2>Les candidats</h2>
+      ${postes.map(p => `<div class="poste"><h3>${esc(POSTE_LABEL[p])}</h3>
+        ${(c[p] || []).length ? `<ul>${c[p].map(x => `<li>${x.persona ? `${esc(x.persona)} <span class="tag">· ${esc(x.name)}</span>` : esc(x.name)}</li>`).join("")}</ul>`
+          : `<p class="muted small">Pas encore de candidat.</p>`}</div>`).join("")}
+      <p class="muted small">La liste se met à jour toute seule jusqu'à l'ouverture du vote.</p></div>`;
+  }
+
+  // Fenêtre de confirmation dans la page (les fenêtres du navigateur sont bloquées dans certaines applis de scan).
+  function modal(title, html, noLabel, yesLabel, onYes) {
+    const m = document.createElement("div");
+    m.className = "modal";
+    m.innerHTML = `<div class="box"><h2>${esc(title)}</h2>${html}
+      <div class="row"><button class="btn ghost" data-no>${esc(noLabel)}</button><button class="btn" data-yes>${esc(yesLabel)}</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector("[data-no]").onclick = () => m.remove();
+    m.querySelector("[data-yes]").onclick = () => { m.remove(); onYes(); };
   }
 
   function confirmSend() {
