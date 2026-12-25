@@ -62,6 +62,12 @@ def main():
         admin.execute(SCHEMA)  # ré-exécutable
         org_code = admin.execute("select org_code from cdc_game").fetchone()[0]
     print("Schéma installé deux fois sans erreur.")
+    # Supabase (safeupdate) refuse delete/update sans where : contrôle statique du schéma.
+    import re as _re
+    _nus = [" ".join(m.group(0).split())[:60] for m in _re.finditer(r"\b(delete\s+from|update)\s+public\.\w+[^;]*;", SCHEMA, _re.I | _re.S)
+            if not _re.search(r"\bwhere\b", m.group(0), _re.I)]
+    check("aucun delete/update sans where (safeupdate de Supabase)", not _nus)
+    if _nus: print("   ", _nus)
 
     def session(uid):
         conn = psycopg.connect(uri, autocommit=True)

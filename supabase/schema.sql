@@ -4,6 +4,8 @@
 -- « cdc_ » (fonctions internes « cdc__ »).
 -- Ré-exécutable : les tables existantes sont conservées, les fonctions
 -- et les droits sont remplacés.
+-- Supabase (extension safeupdate) refuse tout delete/update sans where via l'API :
+-- toujours écrire « where true » quand on vise toutes les lignes.
 -- =====================================================================
 
 create extension if not exists pgcrypto with schema extensions;
@@ -67,7 +69,7 @@ do $$ begin
   if not exists (select 1 from information_schema.columns
                   where table_schema = 'public' and table_name = 'cdc_goods' and column_name = 'initial_owner_id') then
     alter table public.cdc_goods add column initial_owner_id uuid references public.cdc_characters(id) on delete set null;
-    update public.cdc_goods set initial_owner_id = owner_id;
+    update public.cdc_goods set initial_owner_id = owner_id where true;
   end if;
 end $$;
 
@@ -470,17 +472,17 @@ set search_path = public
 as $$
 begin
   perform public.cdc__require_org();
-  delete from public.cdc_ballots;
-  delete from public.cdc_vote_rights;
-  delete from public.cdc_ralliements;
-  delete from public.cdc_candidates;
+  delete from public.cdc_ballots where true;
+  delete from public.cdc_vote_rights where true;
+  delete from public.cdc_ralliements where true;
+  delete from public.cdc_candidates where true;
   delete from public.cdc_devices where not is_organizer;
   update public.cdc_characters set pin_hash = null, pin_failures = 0, claimed_at = null, persona = null,
-                                   desargente = false, charme_poste = null;
+                                   desargente = false, charme_poste = null where true;
   update public.cdc_goods set owner_id = initial_owner_id, updated_at = now() where owner_id is distinct from initial_owner_id;
   update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
                              login_open = false, started = false, ended = false, updated_at = now() where id = 1;
-  delete from public.cdc_log;
+  delete from public.cdc_log where true;
   perform public.cdc__log('remise_a_zero', null);
 end $$;
 
@@ -501,10 +503,10 @@ begin
   perform public.cdc__require_org();
   perform public.cdc__require_no_vote();
   if p_replace then
-    delete from public.cdc_ballots;
-    delete from public.cdc_vote_rights;
-    delete from public.cdc_goods;
-    delete from public.cdc_characters;  -- appareils, ralliements, candidatures suivent (cascade)
+    delete from public.cdc_ballots where true;
+    delete from public.cdc_vote_rights where true;
+    delete from public.cdc_goods where true;
+    delete from public.cdc_characters where true;  -- appareils, ralliements, candidatures suivent (cascade)
     update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
                                login_open = false, started = false, ended = false, updated_at = now() where id = 1;
   end if;
@@ -661,7 +663,7 @@ begin
   select * into g from public.cdc_game where id = 1 for update;
   if g.vote_status <> 'ferme' then raise exception 'Le vote a déjà été ouvert : remets-le à zéro pour recommencer'; end if;
   v_secs := coalesce(p_seconds, g.vote_seconds);
-  delete from public.cdc_vote_rights;
+  delete from public.cdc_vote_rights where true;
   insert into public.cdc_vote_rights(for_id, voter_id, poste, voix)
   select c.id,
          -- Vote délégué : le payeur vote à la place du rallié pour le poste du contrat,
@@ -731,8 +733,8 @@ set search_path = public
 as $$
 begin
   perform public.cdc__require_org();
-  delete from public.cdc_ballots;
-  delete from public.cdc_vote_rights;
+  delete from public.cdc_ballots where true;
+  delete from public.cdc_vote_rights where true;
   update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null, updated_at = now()
    where id = 1;
   perform public.cdc__log('vote_remis_a_zero', null);
