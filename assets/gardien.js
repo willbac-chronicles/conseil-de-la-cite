@@ -79,7 +79,7 @@
     statusEl.innerHTML = `
       <span class="pill ${g.login_open ? "on" : ""}">Connexion ${g.login_open ? "ouverte" : "fermée"}</span>
       <span class="pill">${conn} / ${D.characters.length} connectés</span>
-      <span class="pill ${g.started ? "on" : ""}">Partie ${g.started ? "lancée" : "en attente"}</span>
+      <span class="pill ${g.ended ? "" : g.started ? "on" : ""}">Partie ${g.ended ? "terminée" : g.started ? "lancée" : "en attente"}</span>
       <span class="pill ${g.vote_status === "ouvert" ? "red" : ""}">Vote ${{ ferme: "pas ouvert", ouvert: "en cours", clos: "clos" }[g.vote_status]}</span>`;
   }
 
@@ -111,9 +111,14 @@
     const q = norm(filters.joueurs);
     const rows = D.characters.filter(c => !q || norm(c.name + " " + (c.persona || "")).includes(q));
     const voteOpen = D.game.vote_status === "ouvert";
-    pane.innerHTML = `<div class="g-bar"><input id="f-j" placeholder="Filtrer les personnages" value="${esc(filters.joueurs)}" />
-      <label><input type="checkbox" id="login-open" ${D.game.login_open ? "checked" : ""}/> Connexion des joueurs ouverte</label>
-      <label><input type="checkbox" id="started" ${D.game.started ? "checked" : ""}/> Partie lancée (fin de l'écran d'attente)</label>
+    const g = D.game;
+    pane.innerHTML = `<div class="g-bar commandes">
+        <button class="btn ${g.login_open ? "ghost" : ""}" id="c-login">${g.login_open ? "Fermer la connexion" : "1. Autoriser la connexion"}</button>
+        <button class="btn ${g.started ? "ghost" : ""}" id="c-start" ${g.ended ? "disabled" : ""}>${g.started ? "Remettre en attente" : "2. Lancer la partie"}</button>
+        <button class="btn ${g.ended ? "ghost" : ""}" id="c-end" ${voteOpen ? "disabled" : ""}>${g.ended ? "Rouvrir la partie" : "3. Terminer la partie"}</button>
+        <button class="btn ghost danger" id="c-reset" ${voteOpen ? "disabled" : ""}>Remise à zéro</button>
+      </div>
+      <div class="g-bar"><input id="f-j" placeholder="Filtrer les personnages" value="${esc(filters.joueurs)}" />
       ${voteOpen ? `<span class="warn small" style="margin:0">Vote en cours : désargenté, Charme et ralliements sont figés.</span>` : ""}</div>
       <table class="tab"><tr><th>Rang</th><th>Personnage</th><th>Nom (joueur)</th><th>Connexion</th><th>Voix</th><th>Biens</th><th>Candidat</th><th>Ralliement (rallié par)</th><th>Charme</th><th>Désargenté</th><th>Code</th></tr>
       ${rows.map(c => {
@@ -133,10 +138,25 @@
       ${!D.characters.length ? `<p class="muted">Aucun personnage : importe la préparation (onglet Préparation).</p>` : ""}`;
     const f = document.getElementById("f-j");
     f.oninput = () => { filters.joueurs = f.value; const pos = f.selectionStart; paneJoueurs(pane); const n = document.getElementById("f-j"); n.focus(); n.setSelectionRange(pos, pos); };
-    document.getElementById("login-open").onchange = e => act("cdc_org_set_login_open", { p_open: e.target.checked }, e.target.checked ? "Connexion ouverte" : "Connexion fermée");
-    document.getElementById("started").onchange = e => {
-      if (e.target.checked && !confirm("Lancer la partie ? Les joueurs connectés quittent l'écran d'attente.")) { e.target.checked = false; return; }
-      act("cdc_org_set_started", { p_started: e.target.checked }, e.target.checked ? "Partie lancée" : "Retour à l'écran d'attente");
+    document.getElementById("c-login").onclick = () => {
+      const open = !g.login_open;
+      if (!open && !confirm("Fermer la connexion ? Les joueurs déjà connectés le restent ; les autres ne pourront plus créer leur code.")) return;
+      act("cdc_org_set_login_open", { p_open: open }, open ? "Connexion ouverte" : "Connexion fermée");
+    };
+    document.getElementById("c-start").onclick = () => {
+      const on = !g.started;
+      if (!confirm(on ? "Lancer la partie ? Les joueurs connectés quittent l'écran d'attente." : "Remettre les joueurs sur l'écran d'attente ?")) return;
+      act("cdc_org_set_started", { p_started: on }, on ? "Partie lancée" : "Retour à l'écran d'attente");
+    };
+    document.getElementById("c-end").onclick = () => {
+      const on = !g.ended;
+      if (!confirm(on ? "Terminer la partie ? Tous les téléphones affichent « La séance est levée »." : "Rouvrir la partie ?")) return;
+      act("cdc_org_set_ended", { p_ended: on }, on ? "Partie terminée" : "Partie rouverte");
+    };
+    document.getElementById("c-reset").onclick = () => {
+      if (!confirm("Remise à zéro : codes, noms, téléphones des joueurs, candidatures, ralliements, Charme, désargentés, votes et journal sont effacés. Les biens reviennent à leur détenteur de départ. Les personnages et les biens restent. Continuer ?")) return;
+      if (prompt("Pour confirmer, tape ZERO") !== "ZERO") return toast("Remise à zéro annulée", "red");
+      act("cdc_org_reset_game", {}, "Partie remise à zéro");
     };
     pane.querySelectorAll("tr[data-id]").forEach(tr => {
       const id = tr.dataset.id, c = ch(id);
@@ -345,7 +365,8 @@
       <div class="card"><h3>Avant la soirée</h3>
         <ul><li>Ouvre la connexion des joueurs au signal (onglet Joueurs, ou ici) : <label><input type="checkbox" id="p-login" ${g.login_open ? "checked" : ""}/> connexion ouverte</label></li>
         <li>Le joueur scanne le QR code, choisit son personnage et crée un code à 4 chiffres. Il voit ensuite l'écran d'attente.</li>
-        <li>Au début du jeu, coche « Partie lancée » (onglet Joueurs) : l'écran d'attente disparaît sur tous les téléphones.</li>
+        <li>Au début du jeu, bouton « Lancer la partie » (onglet Joueurs) : l'écran d'attente disparaît sur tous les téléphones. À la fin, « Terminer la partie ».</li>
+        <li>Après un test : bouton « Remise à zéro » (onglet Joueurs). Mêmes personnages et mêmes biens qu'à l'import, tout le reste effacé.</li>
         <li>« Je ne peux pas me connecter » : onglet Joueurs, bouton Réinitialiser sur son personnage.</li></ul></div>`;
     const $ = id => document.getElementById(id);
     $("p-login").onchange = e => act("cdc_org_set_login_open", { p_open: e.target.checked }, e.target.checked ? "Connexion ouverte" : "Connexion fermée");
@@ -468,6 +489,7 @@
     import: d => `Import : ${d.personnages} personnages, ${d.biens} biens${d.remplacement ? " (remise à zéro)" : ""}`,
     connexion_ouverte: () => "Connexion des joueurs ouverte", connexion_fermee: () => "Connexion des joueurs fermée",
     partie_lancee: () => "Partie lancée", partie_en_attente: () => "Partie remise en attente",
+    partie_terminee: () => "Partie terminée", partie_rouverte: () => "Partie rouverte", remise_a_zero: () => "Remise à zéro de la partie",
     nom_personnage: d => d.nom ? `Nom de personnage : ${d.personnage} → ${d.nom}` : `Nom de personnage effacé : ${d.personnage}`, gardien_connecte: () => "Gardien connecté"
   };
   function paneJournal(pane) {

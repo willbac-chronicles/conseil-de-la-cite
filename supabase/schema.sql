@@ -26,6 +26,7 @@ create table if not exists public.cdc_game (
 );
 -- Ajouts (ré-exécutable sur une base existante).
 alter table public.cdc_game add column if not exists started boolean not null default false;  -- partie lancée par le Gardien
+alter table public.cdc_game add column if not exists ended boolean not null default false;    -- partie terminée par le Gardien
 
 -- Les personnages de la soirée (importés avant le jeu).
 create table if not exists public.cdc_characters (
@@ -60,6 +61,15 @@ create table if not exists public.cdc_goods (
   owner_id uuid references public.cdc_characters(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+
+-- Propriétaire à l'import : la remise à zéro rend chaque bien à son premier détenteur.
+do $$ begin
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'cdc_goods' and column_name = 'initial_owner_id') then
+    alter table public.cdc_goods add column initial_owner_id uuid references public.cdc_characters(id) on delete set null;
+    update public.cdc_goods set initial_owner_id = owner_id;
+  end if;
+end $$;
 
 -- Contrat de ralliement : un joueur ne peut être rallié qu'une fois.
 create table if not exists public.cdc_ralliements (
@@ -299,12 +309,12 @@ declare
 begin
   select * into g from public.cdc_game where id = 1;
   if v_me is null then
-    return json_build_object('server_now', now(), 'login_open', g.login_open, 'started', g.started, 'me', null,
+    return json_build_object('server_now', now(), 'login_open', g.login_open, 'started', g.started, 'ended', g.ended, 'me', null,
                              'vote', json_build_object('status', g.vote_status));
   end if;
   select * into c from public.cdc_characters where id = v_me;
   if g.vote_status = 'ferme' then
-    return json_build_object('server_now', now(), 'login_open', g.login_open, 'started', g.started,
+    return json_build_object('server_now', now(), 'login_open', g.login_open, 'started', g.started, 'ended', g.ended,
                              'me', json_build_object('id', c.id, 'name', c.name, 'persona', c.persona),
                              'vote', json_build_object('status', 'ferme'));
   end if;
@@ -319,7 +329,7 @@ begin
   select exists (select 1 from public.cdc_ballots b join public.cdc_vote_rights vr on vr.id = b.right_id
                   where vr.voter_id = v_me) into v_done;
   return json_build_object(
-    'server_now', now(), 'login_open', g.login_open, 'started', g.started,
+    'server_now', now(), 'login_open', g.login_open, 'started', g.started, 'ended', g.ended,
     'me', json_build_object('id', c.id, 'name', c.name, 'persona', c.persona),
     'vote', json_build_object('status', g.vote_status, 'ends_at', g.vote_ends_at,
                               'desargente', c.desargente, 'done', v_done,
@@ -376,7 +386,7 @@ begin
   select * into g from public.cdc_game where id = 1;
   return json_build_object(
     'server_now', now(),
-    'game', json_build_object('login_open', g.login_open, 'started', g.started, 'vote_status', g.vote_status,
+    'game', json_build_object('login_open', g.login_open, 'started', g.started, 'ended', g.ended, 'vote_status', g.vote_status,
                               'vote_seconds', g.vote_seconds, 'vote_opened_at', g.vote_opened_at,
                               'vote_ends_at', g.vote_ends_at),
     'characters', (
@@ -440,6 +450,40 @@ begin
   perform public.cdc__log(case when p_started then 'partie_lancee' else 'partie_en_attente' end, null);
 end $$;
 
+-- Fin de la partie : les joueurs voient l'écran de clôture.
+create or replace function public.cdc_org_set_ended(p_ended boolean)
+returns void language plpgsql volatile security definer
+set search_path = public
+as $$
+begin
+  perform public.cdc__require_org();
+  perform public.cdc__require_no_vote();
+  update public.cdc_game set ended = coalesce(p_ended, false), updated_at = now() where id = 1;
+  perform public.cdc__log(case when p_ended then 'partie_terminee' else 'partie_rouverte' end, null);
+end $$;
+
+-- Remise à zéro (après un test) : mêmes personnages et mêmes biens qu'à l'import, tout le reste effacé :
+-- codes, noms, téléphones des joueurs, candidatures, ralliements, Charme, désargentés, votes et journal.
+create or replace function public.cdc_org_reset_game()
+returns void language plpgsql volatile security definer
+set search_path = public
+as $$
+begin
+  perform public.cdc__require_org();
+  delete from public.cdc_ballots;
+  delete from public.cdc_vote_rights;
+  delete from public.cdc_ralliements;
+  delete from public.cdc_candidates;
+  delete from public.cdc_devices where not is_organizer;
+  update public.cdc_characters set pin_hash = null, pin_failures = 0, claimed_at = null, persona = null,
+                                   desargente = false, charme_poste = null;
+  update public.cdc_goods set owner_id = initial_owner_id, updated_at = now() where owner_id is distinct from initial_owner_id;
+  update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
+                             login_open = false, started = false, ended = false, updated_at = now() where id = 1;
+  delete from public.cdc_log;
+  perform public.cdc__log('remise_a_zero', null);
+end $$;
+
 -- Import de la préparation (Google Sheet ou fichier). p_replace = repartir de zéro.
 -- p_characters : [{rank, name}] ; p_goods : [{name, kind, influence, value_po, owner}] (owner = nom du personnage).
 create or replace function public.cdc_org_import(p_characters jsonb, p_goods jsonb, p_replace boolean)
@@ -462,7 +506,7 @@ begin
     delete from public.cdc_goods;
     delete from public.cdc_characters;  -- appareils, ralliements, candidatures suivent (cascade)
     update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
-                               login_open = false, started = false, updated_at = now() where id = 1;
+                               login_open = false, started = false, ended = false, updated_at = now() where id = 1;
   end if;
   for e in select * from jsonb_array_elements(coalesce(p_characters, '[]'::jsonb)) loop
     if coalesce(trim(e->>'name'), '') = '' then continue; end if;
@@ -480,13 +524,13 @@ begin
       select id into v_owner from public.cdc_characters where lower(name) = lower(trim(e->>'owner'));
       if v_owner is null then v_missing := v_missing || (trim(e->>'owner')); end if;
     end if;
-    insert into public.cdc_goods(name, kind, influence, value_po, owner_id)
+    insert into public.cdc_goods(name, kind, influence, value_po, owner_id, initial_owner_id)
     values (trim(e->>'name'), v_kind,
             coalesce(nullif(e->>'influence', '')::int,
                      case v_kind when 'notable' then 1 when 'majeur' then 2 else 0 end),
-            nullif(e->>'value_po', '')::int, v_owner)
-    on conflict (name) do update set kind = excluded.kind, influence = excluded.influence,
-                                    value_po = excluded.value_po, owner_id = excluded.owner_id, updated_at = now();
+            nullif(e->>'value_po', '')::int, v_owner, v_owner)
+    on conflict (name) do update set kind = excluded.kind, influence = excluded.influence, value_po = excluded.value_po,
+                                    owner_id = excluded.owner_id, initial_owner_id = excluded.owner_id, updated_at = now();
     v_ng := v_ng + 1;
   end loop;
   perform public.cdc__log('import', jsonb_build_object('personnages', v_nc, 'biens', v_ng, 'remplacement', p_replace));

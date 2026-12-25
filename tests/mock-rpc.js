@@ -9,7 +9,7 @@
     const names = ["Aldric le Drapier", "Berthe la Meunière", "Cyprien l'Orfèvre", "Dame Odile", "Ernest le Forgeron", "Fanchon la Lavandière", "Gaspard le Tavernier", "Hortense l'Herboriste"];
     const chars = names.map((n, i) => ({ id: id(), rank: i + 1, name: n, pin: null, fails: 0, desargente: false, charme_poste: null }));
     const goods = [["Manoir des Saules", "majeur", 12, 0], ["Boutique du drapier", "notable", 6, 0], ["Troupeau de moutons", "notable", 5, 2], ["Moulin", "majeur", 11, 1], ["Bijou d'argent", "mineur", 3, 4], ["Atelier", "notable", 7, 4], ["Taverne du Coq", "notable", 8, 6]]
-      .map(([n, k, v, o]) => ({ id: id(), name: n, kind: k, influence: { mineur: 0, notable: 1, majeur: 2 }[k], value_po: v, owner_id: chars[o].id }));
+      .map(([n, k, v, o]) => ({ id: id(), name: n, kind: k, influence: { mineur: 0, notable: 1, majeur: 2 }[k], value_po: v, owner_id: chars[o].id, initial: chars[o].id }));
     return { game: { login_open: false, vote_status: "ferme", vote_seconds: 120, vote_ends_at: null }, chars, goods, devices: {}, ral: [], cands: [], rights: [], ballots: [], log: [], nr: 1 };
   }
   const load = () => JSON.parse(localStorage.getItem(KEY) || "null") || seed();
@@ -51,7 +51,7 @@
     cdc_logout: db => { if (db.devices[uid()]) db.devices[uid()].character_id = null; },
     cdc_get_my_state: db => {
       const g = db.game, m = me(db), c = db.chars.find(x => x.id === m);
-      const base = { server_now: new Date().toISOString(), login_open: g.login_open, started: !!g.started, me: c ? { id: c.id, name: c.name, persona: c.persona || null } : null };
+      const base = { server_now: new Date().toISOString(), login_open: g.login_open, started: !!g.started, ended: !!g.ended, me: c ? { id: c.id, name: c.name, persona: c.persona || null } : null };
       if (!c) return { ...base, vote: { status: g.vote_status } };
       if (g.vote_status === "ferme") return { ...base, vote: { status: "ferme" } };
       const mine = db.rights.filter(r => r.voter_id === m).sort((a, b) => P.indexOf(a.poste) - P.indexOf(b.poste) || (a.for_id !== m) - (b.for_id !== m));
@@ -82,6 +82,10 @@
     },
     cdc_org_set_login_open: (db, a) => { reqOrg(db); db.game.login_open = !!a.p_open; log(db, a.p_open ? "connexion_ouverte" : "connexion_fermee"); },
     cdc_org_set_persona: (db, a) => { reqOrg(db); const c = db.chars.find(x => x.id === a.p_id); c.persona = (a.p_persona || "").trim().slice(0, 40) || null; log(db, "nom_personnage", { personnage: c.name, nom: c.persona }); },
+    cdc_org_set_ended: (db, a) => { reqOrg(db); db.game.ended = !!a.p_ended; log(db, a.p_ended ? "partie_terminee" : "partie_rouverte"); },
+    cdc_org_reset_game: (db) => { reqOrg(db); db.ballots = []; db.rights = []; db.ral = []; db.cands = []; Object.keys(db.devices).forEach(k => { if (!db.devices[k].org) delete db.devices[k]; }); db.goods.forEach(x => { if ("initial" in x) x.owner_id = x.initial; });
+      db.chars.forEach(c => { c.pin = null; c.fails = 0; c.persona = null; c.desargente = false; c.charme_poste = null; });
+      Object.assign(db.game, { vote_status: "ferme", login_open: false, started: false, ended: false }); db.log = []; log(db, "remise_a_zero"); },
     cdc_org_set_started: (db, a) => { reqOrg(db); db.game.started = !!a.p_started; log(db, a.p_started ? "partie_lancee" : "partie_en_attente"); },
     cdc_org_set_owner: (db, a) => { reqOrg(db); const g = db.goods.find(x => x.id === a.p_good); g.owner_id = a.p_owner; log(db, "bien", { bien: g.name, detenteur: a.p_owner ? db.chars.find(c => c.id === a.p_owner).name : "banque" }); },
     cdc_org_set_desargente: (db, a) => { reqOrg(db); db.chars.find(c => c.id === a.p_id).desargente = !!a.p_value; },

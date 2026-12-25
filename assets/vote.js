@@ -50,14 +50,28 @@
 
   function loading() { return `<p class="center muted">Chargement…</p>`; }
 
+  // Écran de clôture, connecté ou non.
+  function closedHtml() {
+    return `<div class="card attente">
+        <div class="sceau-attente">${LOGO}</div>
+        <p class="attente-sur">Le Conseil de la Cité</p>
+        <h2>La séance est levée</h2>
+        <div class="orn">❦</div>
+        <p>Le Gardien des Sceaux a clos le Conseil. Merci d'avoir siégé parmi nous.</p>
+        <p class="muted small">Les règles restent consultables dans l'onglet Règles.</p>
+        <div class="chips" style="justify-content:center;margin-top:10px"><button class="chip" data-rule="principe">Relire les règles</button></div></div>`;
+  }
+  function bindRules() { view.querySelectorAll("[data-rule]").forEach(b => { b.onclick = () => { location.hash = "regle/" + b.dataset.rule; }; }); }
+
   function render(force) {
     if (!active) return;
     // Ne pas effacer l'écran du joueur pendant qu'il choisit, sauf changement d'état.
     const key = JSON.stringify([step, state && state.me && state.me.id, state && state.vote.status, state && state.vote.done,
-      state && state.vote.sections && state.vote.sections.map(s => [s.right_id, s.candidates.length]), state && state.login_open, state && state.started]);
+      state && state.vote.sections && state.vote.sections.map(s => [s.right_id, s.candidates.length]), state && state.login_open, state && state.started, state && state.ended]);
     if (!force && key === lastKey) return updateChrono();
     lastKey = key;
     if (step === "loading") { view.innerHTML = loading(); return; }
+    if (state && state.ended && step !== "main") { view.innerHTML = closedHtml(); bindRules(); return; }
     if (step === "pick") return renderPick();
     if (step === "pin") return renderPin();
     renderMain();
@@ -82,7 +96,8 @@
       draw();
       if (!r.login_open) {
         view.querySelector(".card").insertAdjacentHTML("afterbegin",
-          `<div class="warn small"><b>La connexion ouvrira au signal du Gardien.</b> Si tu as déjà ton code, tu peux te reconnecter.</div>`);
+          `<div class="warn small"><b>La connexion ouvrira au signal du Gardien.</b> Si tu as déjà ton code, tu peux te reconnecter.
+           En attendant, les règles sont dans l'onglet <b>Règles</b>, en bas de l'écran.</div>`);
       }
       document.getElementById("who-list").onclick = e => {
         const b = e.target.closest("button[data-id]");
@@ -132,7 +147,9 @@
     const head = `<div class="g-bar" style="justify-content:space-between"><span>Connecté : <b>${esc(who(s.me))}</b></span>
       <button class="btn-link" id="logout">Ce n'est pas moi</button></div>`;
     let body;
-    if (v.status === "ferme" && !s.started) {
+    if (s.ended) {
+      body = closedHtml();
+    } else if (v.status === "ferme" && !s.started) {
       body = `<div class="card attente">
         <div class="sceau-attente">${LOGO}</div>
         <p class="attente-sur">Le Conseil de la Cité</p>
@@ -173,7 +190,7 @@
       try { await rpc("cdc_logout"); } catch (e) { /* ignoré */ }
       state.me = null; picked = {}; setStep("pick");
     };
-    view.querySelectorAll("[data-rule]").forEach(b => { b.onclick = () => { location.hash = "regle/" + b.dataset.rule; }; });
+    bindRules();
     view.querySelectorAll(".cand").forEach(b => b.onclick = () => {
       picked[b.dataset.r] = b.dataset.c;
       b.parentElement.querySelectorAll(".cand").forEach(x => x.classList.toggle("sel", x === b));

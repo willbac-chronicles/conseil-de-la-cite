@@ -329,3 +329,7 @@ nav.tabs { background:
 .tile, .card, .fiche, .section-vote { background-position: top 5px left 5px, top 5px right 5px, bottom 5px right 5px, bottom 5px left 5px, 0 0; }
 
 .attente-role { font-family: var(--f-sous); font-style: italic; font-weight: 600; font-size: 18px; color: var(--bordeaux); margin: 2px 0 0; }
+
+/* Commandes de partie du Gardien */
+.g-bar.commandes { gap: 8px; flex-wrap: wrap; }
+.btn.danger { color: var(--bordeaux); border-color: var(--bordeaux); }

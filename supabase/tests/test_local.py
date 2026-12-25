@@ -236,6 +236,30 @@ def main():
     rpc(org, "cdc_org_reset_vote")
     check("remise à zéro du vote", rpc(org, "cdc_org_overview")["vote"]["rights"] == 0)
 
+    # Fin de partie
+    check("joueur ne peut pas terminer la partie", err(pa, "cdc_org_set_ended", True) is not None)
+    rpc(org, "cdc_org_set_ended", True)
+    check("partie terminée vue du joueur", rpc(pa, "cdc_get_my_state")["ended"] is True)
+    check("partie terminée vue sans connexion", rpc(session(uuid.uuid4()), "cdc_get_my_state")["ended"] is True)
+
+    # Remise à zéro de la partie : biens rendus à leur détenteur de départ, tout le reste effacé
+    ov = rpc(org, "cdc_org_overview")
+    g0 = ov["goods"][0]
+    autre = next(c["id"] for c in ov["characters"] if c["id"] != g0["owner_id"])
+    rpc(org, "cdc_org_set_owner", g0["id"], autre)
+    rpc(org, "cdc_org_set_candidate", ids["Aldric"], "tresorier")
+    check("joueur ne peut pas remettre à zéro", err(pa, "cdc_org_reset_game") is not None)
+    rpc(org, "cdc_org_reset_game")
+    ov = rpc(org, "cdc_org_overview")
+    g = ov["game"]
+    check("remise à zéro : drapeaux baissés", not g["login_open"] and not g["started"] and not g["ended"] and g["vote_status"] == "ferme")
+    check("remise à zéro : personnages et biens gardés", len(ov["characters"]) == 6 and len(ov["goods"]) == 4)
+    check("remise à zéro : bien rendu à son détenteur", next(x for x in ov["goods"] if x["id"] == g0["id"])["owner_id"] == g0["owner_id"])
+    check("remise à zéro : codes, noms, candidatures, ralliements effacés",
+          not any(c["claimed"] or c["persona"] or c["candidat"] or c["rallie_par"] or c["desargente"] or c["charme_poste"] for c in ov["characters"]))
+    check("remise à zéro : joueur déconnecté", rpc(pa, "cdc_get_my_state")["me"] is None)
+    check("remise à zéro : Gardien toujours connecté, journal vidé", [l["kind"] for l in ov["log"]] == ["remise_a_zero"])
+
     print(f"\n{ok} vérifications réussies, {fail} en échec.")
     srv.cleanup()
     sys.exit(1 if fail else 0)
