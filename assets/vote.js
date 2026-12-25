@@ -173,7 +173,7 @@
     } else if (v.desargente) {
       body = `<div class="card big-state">${icon("dague")}<h2>Tu ne votes plus</h2><p class="muted">Désargenté·e, tu as perdu ton droit de vote. Tu restes dans la partie : parle, négocie, répands des rumeurs.</p></div>`;
     } else if (v.done) {
-      body = `<div class="card big-state ok">${icon("check")}<h2>Vote enregistré</h2><p class="muted">Ton vote est définitif. Le Gardien proclamera les élus.</p></div>`;
+      body = `<div class="card big-state ok"><img class="sceau" src="assets/sceau.png?v=1" alt="" /><h2>Vote enregistré</h2><p class="muted">Ton vote est définitif. Le Gardien proclamera les élus.</p></div>`;
     } else if (v.status === "clos") {
       body = `<div class="card big-state">${icon("cadenas")}<h2>Le vote est clos</h2><p class="muted">Si tu n'as pas pu voter, va voir le Gardien des Sceaux.</p></div>`;
     } else if (!v.sections.length) {
@@ -182,8 +182,9 @@
       body = `<div class="card"><div class="chrono" id="chrono">${fmtChrono(msUntil(v.ends_at))}</div>
         <p class="center small muted" style="margin:4px 0 0">Choisis un candidat par section, puis envoie. Un seul envoi, définitif.</p></div>
         ${v.sections.map(sec => `<section class="section-vote ${sec.for_name ? "deleg" : ""}">
-          <h3>${esc(POSTE_LABEL[sec.poste])}</h3>
-          ${sec.for_name ? `<div class="pour">Vote délégué : avec les voix de ${esc(sec.for_name)}</div>` : ""}
+          ${sec.for_name ? `<span class="ruban">Vote délégué</span>` : ""}
+          <h3>${esc(POSTE_LABEL[sec.poste])}</h3><div class="orn-sep"><span></span></div>
+          ${sec.for_name ? `<div class="pour">avec les voix de ${esc(sec.for_name)}</div>` : ""}
           ${sec.candidates.map(c => `<button class="cand ${picked[sec.right_id] === c.id ? "sel" : ""}" data-r="${sec.right_id}" data-c="${c.id}"><span class="rond"></span><span>${c.persona ? `${esc(c.persona)} <span class="tag">· ${esc(c.name)}</span>` : esc(c.name)}</span></button>`).join("")}
         </section>`).join("")}
         <button class="btn full" id="send">Envoyer mon vote</button>`;
