@@ -30,6 +30,11 @@
     <button id="tab-vote" type="button"><span id="ico-vote"></span>Voter<span id="vote-dot" class="dot hidden"></span></button>
   </nav>
 
+  <script>
+    // Arrivée par le QR code (premier chargement de l'onglet, sans adresse précise) : écran d'identification d'abord.
+    if (!location.hash && !sessionStorage.getItem("cdc-ouvert")) history.replaceState(null, "", location.pathname + location.search + "#vote");
+    sessionStorage.setItem("cdc-ouvert", "1");
+  </script>
   <script src="config.js?v=0.2"></script>
   <script src="assets/common.js?v=0.4"></script>
   <script src="tests/mock-rpc.js"></script>
