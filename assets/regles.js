@@ -3,7 +3,7 @@
 // Écrite pour le joueur (tutoiement, ton de la cité), sans consigne d'organisation.
 // Chaque fiche : l'essentiel en tête (lu en 10 secondes), le détail dessous, des mots-clés pour la recherche.
 window.CDC_REGLES = {
-  version: "Règles v4 · 16 déc. 2026",
+  version: "Règles v4 · 29 déc. 2026",
   fiches: [
     {
       id: "voter",
@@ -89,7 +89,8 @@ window.CDC_REGLES = {
           <li>Rien n'est enregistré sur le moment et rien ne prouve l'accord : à toi de faire confiance, ou non. La magie Mirage ne peut pas l'annuler.</li>
           <li>C'est la carte titre en main qui fait foi.</li>
           <li>Tout est régularisé au <b>passage au greffe</b>, avant le vote.</li>
-        </ul>`,
+        </ul>
+        <p>À la <b>fermeture du greffe</b>, plus aucun échange de bien.</p>`,
       voirAussi: ["greffe", "voix", "argent"],
       motsCles: "vendre vente acheter achat acte témoin prix minimum garanti manteau échange troc carte titre"
     },
@@ -97,11 +98,12 @@ window.CDC_REGLES = {
       id: "greffe",
       titre: "Passage au greffe",
       icone: "plume",
-      essentiel: "À la clôture des candidatures, si tu as obtenu un bien <b>sous le manteau</b>, présente-toi au Gardien, carte titre en main.",
+      essentiel: "Le greffe ouvre au signal du Gardien, avec la seconde édition du Whistleling, et ferme à la <b>clôture des candidatures</b>. Si tu as obtenu un bien <b>sous le manteau</b>, présente-toi au Gardien pendant ce temps, carte titre en main.",
       detail: `
-        <p>Le Gardien inscrit le bien à ton nom. Tes voix et ton objectif seront comptés d'après ce que tu possèdes vraiment.</p>`,
+        <p>Le Gardien inscrit le bien à ton nom. Tes voix et ton objectif seront comptés d'après ce que tu possèdes vraiment.</p>
+        <p><b>À la fermeture du greffe</b>, plus aucun échange de bien ni contrat de ralliement.</p>`,
       voirAussi: ["vente", "voix"],
-      motsCles: "greffe registre déclarer déclaration régulariser manteau"
+      motsCles: "greffe registre déclarer déclaration régulariser manteau ouverture fermeture gel ventes gelées"
     },
     {
       id: "ralliement",
@@ -115,8 +117,9 @@ window.CDC_REGLES = {
           <li><b>Vote délégué</b> : pour le poste nommé, le payeur vote à la place du rallié, avec ses voix. Le rallié garde son vote pour les deux autres postes.</li>
           <li>Si tu as déjà été rallié·e, plus personne ne peut acheter ta loyauté.</li>
           <li><b>Une faction secrète ne s'achète pas</b> : le ralliement ne la change pas.</li>
+          <li>À la <b>fermeture du greffe</b>, plus aucun contrat de ralliement.</li>
         </ul>`,
-      voirAussi: ["voter", "factions", "fees"],
+      voirAussi: ["voter", "factions", "fees", "greffe"],
       motsCles: "ralliement rallier rallié changer de camp faction acheter un joueur vote délégué délégation contrat payeur"
     },
     {
@@ -140,6 +143,7 @@ window.CDC_REGLES = {
         <ul>
           <li>Ruiné·e et rayé·e des listes de la cité, tu perds ton droit de vote et ta candidature éventuelle.</li>
           <li>Tu restes dans la partie : tu parles, négocies, répands des rumeurs et peux servir de témoin, mais tu n'achètes plus rien.</li>
+          <li>Tu gardes la <b>victoire de ta faction</b> : si elle l'emporte, tu l'emportes avec elle.</li>
           <li><b>Héritage</b> : tu peux léguer 1 ou 2 de tes biens à la personne de ton choix, par l'intermédiaire du Gardien.</li>
           <li>Les biens que tu ne lègues pas sont mis aux enchères par le Gardien.</li>
           <li>Ton argent retourne à la banque.</li>
@@ -151,12 +155,14 @@ window.CDC_REGLES = {
       id: "factions",
       titre: "Factions et victoires",
       icone: "blason",
-      essentiel: "Trois factions publiques : <b>Royalistes, Libertaires, Neutres</b>. Ta faction l'emporte si au moins <b>1 siège</b> revient à l'un des siens (2 sièges ou plus : grande victoire). Tu as aussi ton propre <b>objectif personnel</b>.",
+      essentiel: "Trois factions publiques : <b>Royalistes, Libertaires, Neutres</b>. Ta faction l'emporte si au moins <b>2 sièges</b> reviennent aux siens (les 3 sièges : grande victoire). Tu as aussi ton propre <b>objectif personnel</b>, et être élu·e compte en plus comme une victoire personnelle.",
       detail: `
         <h4>Factions publiques</h4>
         <p>Elle est écrite sur ta fiche. À toi de l'afficher ou de la taire.</p>
+        <p>Victoire : au moins <b>2 sièges</b> occupés par des membres de la faction (faction réelle). <b>Grande victoire</b> : les 3 sièges.</p>
         <h4>Factions secrètes</h4>
         <p>Certains servent en secret une autre cause. Ils gardent leur faction publique comme couverture : méfie-toi des apparences.</p>
+        <p>Chaque mercenaire et chaque fée trouve dans sa bourse le <b>mot de reconnaissance</b> de sa faction.</p>
         <table>
           <tr><th>Faction</th><th>Victoire</th><th>Particularité</th></tr>
           <tr><td>Mercenaires</td><td>Au moins 2 des 3 sièges occupés par des mercenaires</td><td>Caisse noire de 10 po en plus de leur fortune</td></tr>
@@ -169,10 +175,11 @@ window.CDC_REGLES = {
           <li><b>Une faction secrète ne change jamais.</b></li>
         </ul>
         <h4>Victoire personnelle</h4>
+        <p>Être <b>élu·e</b> compte en plus comme une victoire personnelle. Chaque élu reçoit une <b>prime de 5 po</b>, versée par le Gardien à la proclamation, avant la vérification des objectifs : elle compte pour ton objectif personnel (finir avec une certaine somme, par exemple).</p>
         <p>Ta fiche te donne un objectif personnel (posséder un bien, finir avec une certaine somme, faire élire quelqu'un…). À la fin, le Gardien révèle qui a réussi.</p>
         <p>Ton <b>bien à obtenir</b> ne compte que si tu le possèdes <b>à la fin de la partie</b> : l'avoir eu puis revendu ou perdu ne suffit pas.</p>`,
       voirAussi: ["fees", "ralliement", "voix"],
-      motsCles: "faction factions royaliste royalistes libertaire libertaires neutre neutres mercenaire mercenaires fée fées secrète réelle victoire gagner objectif personnel siège"
+      motsCles: "faction factions royaliste royalistes libertaire libertaires neutre neutres mercenaire mercenaires fée fées secrète réelle victoire gagner objectif personnel siège sièges élu mot de reconnaissance"
     },
     {
       id: "fees",
@@ -252,9 +259,9 @@ window.CDC_REGLES = {
     ["19:30", "Ouverture du Conseil, lancement de la partie et présentation des règles"],
     ["19:40", "Intrigues libres : négociations, ventes, contrats, candidatures"],
     ["20:00", "Première édition du Whistleling"],
-    ["20:45", "Seconde édition du Whistleling"],
+    ["20:45", "Seconde édition du Whistleling et ouverture du greffe"],
     ["20:55", "Concours d'éloquence"],
-    ["21:05", "Clôture des candidatures, passage au greffe, discours des candidats"],
+    ["21:05", "Clôture des candidatures et fermeture du greffe (plus aucun échange de bien ni ralliement), puis discours des candidats"],
     ["21:20", "Vote des 3 postes en même temps"],
     ["21:30", "Proclamation des élus et grandes révélations"],
     ["22:00", "Fin de la séance"]
