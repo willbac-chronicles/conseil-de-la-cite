@@ -168,6 +168,10 @@ def main():
     check("avant le vote : liste des candidats fournie au joueur", set(st.get("candidates") or {}) == {"tresorier", "commandant", "ceremonies"})
     check("joueur ne peut pas lancer la partie", err(pb, "cdc_org_set_started", True) is not None)
     rpc(org, "cdc_org_set_started", True)
+    g1 = rpc(org, "cdc_org_overview")["game"]
+    rpc(org, "cdc_org_set_started", True)
+    g2 = rpc(org, "cdc_org_overview")["game"]
+    check("minuteur : départ noté au lancement et gardé si on relance", g1["started_at"] is not None and g2["started_at"] == g1["started_at"])
     check("partie lancée par le Gardien", rpc(pa, "cdc_get_my_state")["started"] is True)
     opened = rpc(org, "cdc_org_open_vote", 120)
     check("vote ouvert : 5 votants (Odile désargentée exclue)", opened["voters"] == 5)
@@ -246,6 +250,7 @@ def main():
     # Fin de partie
     check("joueur ne peut pas terminer la partie", err(pa, "cdc_org_set_ended", True) is not None)
     rpc(org, "cdc_org_set_ended", True)
+    check("minuteur : figé à la fin de partie", rpc(org, "cdc_org_overview")["game"]["ended_at"] is not None)
     check("partie terminée vue du joueur", rpc(pa, "cdc_get_my_state")["ended"] is True)
     check("partie terminée vue sans connexion", rpc(session(uuid.uuid4()), "cdc_get_my_state")["ended"] is True)
 
@@ -271,6 +276,7 @@ def main():
     rpc(org, "cdc_org_reset_game")
     ov = rpc(org, "cdc_org_overview")
     g = ov["game"]
+    check("remise à zéro : minuteur effacé", g["started_at"] is None and g["ended_at"] is None)
     check("remise à zéro : drapeaux baissés", not g["login_open"] and not g["started"] and not g["ended"] and g["vote_status"] == "ferme")
     check("remise à zéro : personnages et biens gardés", len(ov["characters"]) == 6 and len(ov["goods"]) == 4)
     check("remise à zéro : bien rendu à son détenteur", next(x for x in ov["goods"] if x["id"] == g0["id"])["owner_id"] == g0["owner_id"])

@@ -29,6 +29,8 @@ create table if not exists public.cdc_game (
 -- Ajouts (ré-exécutable sur une base existante).
 alter table public.cdc_game add column if not exists started boolean not null default false;  -- partie lancée par le Gardien
 alter table public.cdc_game add column if not exists ended boolean not null default false;    -- partie terminée par le Gardien
+alter table public.cdc_game add column if not exists started_at timestamptz;  -- début réel de la partie (minuteur du Gardien)
+alter table public.cdc_game add column if not exists ended_at timestamptz;    -- fin de la partie (minuteur figé)
 
 -- Les personnages de la soirée (importés avant le jeu).
 create table if not exists public.cdc_characters (
@@ -394,6 +396,7 @@ begin
   return json_build_object(
     'server_now', now(),
     'game', json_build_object('login_open', g.login_open, 'started', g.started, 'ended', g.ended, 'vote_status', g.vote_status,
+                              'started_at', g.started_at, 'ended_at', g.ended_at,
                               'vote_seconds', g.vote_seconds, 'vote_opened_at', g.vote_opened_at,
                               'vote_ends_at', g.vote_ends_at),
     'characters', (
@@ -453,7 +456,11 @@ set search_path = public
 as $$
 begin
   perform public.cdc__require_org();
-  update public.cdc_game set started = coalesce(p_started, false), updated_at = now() where id = 1;
+  -- Le minuteur part au lancement ; « Remettre en attente » le remet à zéro.
+  update public.cdc_game set started = coalesce(p_started, false),
+         started_at = case when coalesce(p_started, false) then coalesce(case when started then started_at end, now()) end,
+         ended_at = case when coalesce(p_started, false) then ended_at end,
+         updated_at = now() where id = 1;
   perform public.cdc__log(case when p_started then 'partie_lancee' else 'partie_en_attente' end, null);
 end $$;
 
@@ -465,7 +472,8 @@ as $$
 begin
   perform public.cdc__require_org();
   perform public.cdc__require_no_vote();
-  update public.cdc_game set ended = coalesce(p_ended, false), updated_at = now() where id = 1;
+  update public.cdc_game set ended = coalesce(p_ended, false),
+         ended_at = case when coalesce(p_ended, false) then coalesce(ended_at, now()) end, updated_at = now() where id = 1;
   perform public.cdc__log(case when p_ended then 'partie_terminee' else 'partie_rouverte' end, null);
 end $$;
 
@@ -486,7 +494,7 @@ begin
                                    desargente = false, charme_poste = null, test_player = false where true;
   update public.cdc_goods set owner_id = initial_owner_id, updated_at = now() where owner_id is distinct from initial_owner_id;
   update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
-                             login_open = false, started = false, ended = false, updated_at = now() where id = 1;
+                             login_open = false, started = false, ended = false, started_at = null, ended_at = null, updated_at = now() where id = 1;
   delete from public.cdc_log where true;
   perform public.cdc__log('remise_a_zero', null);
 end $$;
@@ -513,7 +521,7 @@ begin
     delete from public.cdc_goods where true;
     delete from public.cdc_characters where true;  -- appareils, ralliements, candidatures suivent (cascade)
     update public.cdc_game set vote_status = 'ferme', vote_opened_at = null, vote_ends_at = null,
-                               login_open = false, started = false, ended = false, updated_at = now() where id = 1;
+                               login_open = false, started = false, ended = false, started_at = null, ended_at = null, updated_at = now() where id = 1;
   end if;
   for e in select * from jsonb_array_elements(coalesce(p_characters, '[]'::jsonb)) loop
     if coalesce(trim(e->>'name'), '') = '' then continue; end if;

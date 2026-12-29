@@ -82,11 +82,11 @@
     },
     cdc_org_set_login_open: (db, a) => { reqOrg(db); db.game.login_open = !!a.p_open; log(db, a.p_open ? "connexion_ouverte" : "connexion_fermee"); },
     cdc_org_set_persona: (db, a) => { reqOrg(db); const c = db.chars.find(x => x.id === a.p_id); c.persona = (a.p_persona || "").trim().slice(0, 40) || null; log(db, "nom_personnage", { personnage: c.name, nom: c.persona }); },
-    cdc_org_set_ended: (db, a) => { reqOrg(db); db.game.ended = !!a.p_ended; log(db, a.p_ended ? "partie_terminee" : "partie_rouverte"); },
+    cdc_org_set_ended: (db, a) => { reqOrg(db); db.game.ended = !!a.p_ended; db.game.ended_at = a.p_ended ? (db.game.ended_at || new Date().toISOString()) : null; log(db, a.p_ended ? "partie_terminee" : "partie_rouverte"); },
     cdc_org_reset_game: (db) => { reqOrg(db); db.ballots = []; db.rights = []; db.ral = []; db.cands = []; Object.keys(db.devices).forEach(k => { if (!db.devices[k].org) delete db.devices[k]; }); db.goods.forEach(x => { if ("initial" in x) x.owner_id = x.initial; });
       db.chars.forEach(c => { c.pin = null; c.fails = 0; c.persona = null; c.desargente = false; c.charme_poste = null; c.test = false; });
-      Object.assign(db.game, { vote_status: "ferme", login_open: false, started: false, ended: false }); db.log = []; log(db, "remise_a_zero"); },
-    cdc_org_set_started: (db, a) => { reqOrg(db); db.game.started = !!a.p_started; log(db, a.p_started ? "partie_lancee" : "partie_en_attente"); },
+      Object.assign(db.game, { vote_status: "ferme", login_open: false, started: false, ended: false, started_at: null, ended_at: null }); db.log = []; log(db, "remise_a_zero"); },
+    cdc_org_set_started: (db, a) => { reqOrg(db); db.game.started_at = a.p_started ? ((db.game.started && db.game.started_at) || new Date().toISOString()) : null; if (!a.p_started) db.game.ended_at = null; db.game.started = !!a.p_started; log(db, a.p_started ? "partie_lancee" : "partie_en_attente"); },
     cdc_org_set_owner: (db, a) => { reqOrg(db); const g = db.goods.find(x => x.id === a.p_good); g.owner_id = a.p_owner; log(db, "bien", { bien: g.name, detenteur: a.p_owner ? db.chars.find(c => c.id === a.p_owner).name : "banque" }); },
     cdc_org_set_desargente: (db, a) => { reqOrg(db); db.chars.find(c => c.id === a.p_id).desargente = !!a.p_value; },
     cdc_org_set_charme: (db, a) => { reqOrg(db); db.chars.find(c => c.id === a.p_id).charme_poste = a.p_poste; },

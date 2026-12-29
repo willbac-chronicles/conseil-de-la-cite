@@ -137,19 +137,20 @@ window.CDC_REGLES = {
         </ol>
         <ul>
           <li>Un seul contrat en cours à la fois.</li>
-          <li>Plus aucun assassinat une fois l'appel au vote lancé.</li>
+          <li>Plus aucun assassinat après la <b>fermeture du greffe</b>.</li>
         </ul>
         <h4>Si tu es désargenté·e</h4>
         <ul>
           <li>Ruiné·e et rayé·e des listes de la cité, tu perds ton droit de vote et ta candidature éventuelle.</li>
           <li>Tu restes dans la partie : tu parles, négocies, répands des rumeurs et peux servir de témoin, mais tu n'achètes plus rien.</li>
           <li>Tu gardes la <b>victoire de ta faction</b> : si elle l'emporte, tu l'emportes avec elle.</li>
+          <li><b>Vengeance</b> : avant la fermeture du greffe, souffle au Gardien le nom de ton assassin. Si c'est bien ton véritable assassin et qu'il n'est pas élu, tu remportes une victoire personnelle.</li>
           <li><b>Héritage</b> : tu peux léguer 1 ou 2 de tes biens à la personne de ton choix, par l'intermédiaire du Gardien.</li>
           <li>Les biens que tu ne lègues pas sont mis aux enchères par le Gardien.</li>
           <li>Ton argent retourne à la banque.</li>
         </ul>`,
       voirAussi: ["fees", "voter"],
-      motsCles: "assassinat assassiner tuer meurtre tueur contrat cible victime mort désargenté désargentée héritage léguer enchères"
+      motsCles: "assassinat assassiner tuer meurtre tueur contrat cible victime mort désargenté désargentée héritage léguer enchères vengeance venger"
     },
     {
       id: "factions",
@@ -194,9 +195,10 @@ window.CDC_REGLES = {
           <tr><td>Charme</td><td>Pour le vote d'un poste, les voix d'un joueur choisi comptent double</td></tr>
           <tr><td>Silence</td><td>Un candidat perd son discours</td></tr>
           <tr><td>Mirage</td><td>Annule un acte de vente ou un contrat de ralliement au moment de son dépôt</td></tr>
-        </table>`,
+        </table>
+        <p><b>Jusqu'à quand ?</b> Une magie s'utilise jusqu'à la <b>fermeture du greffe</b>. Deux exceptions : <b>Silence</b> s'utilise jusqu'au discours du candidat visé, et <b>Charme</b> jusqu'au vote.</p>`,
       voirAussi: ["factions", "assassinat", "voter"],
-      motsCles: "fée fées magie magies sort bouclier clairvoyance charme silence mirage protéger annuler"
+      motsCles: "fée fées magie magies sort bouclier clairvoyance charme silence mirage protéger annuler quand jusqu'à fermeture greffe"
     },
     {
       id: "argent",
@@ -261,7 +263,7 @@ window.CDC_REGLES = {
     ["20:00", "Première édition du Whistleling"],
     ["20:45", "Seconde édition du Whistleling et ouverture du greffe"],
     ["20:55", "Concours d'éloquence"],
-    ["21:05", "Clôture des candidatures et fermeture du greffe (plus aucun échange de bien ni ralliement), puis discours des candidats"],
+    ["21:05", "Clôture des candidatures et fermeture du greffe (plus aucun échange de bien, ralliement, assassinat ni magie, sauf Silence et Charme), puis discours des candidats"],
     ["21:20", "Vote des 3 postes en même temps"],
     ["21:30", "Proclamation des élus et grandes révélations"],
     ["22:00", "Fin de la séance"]

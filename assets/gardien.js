@@ -19,6 +19,56 @@
   const posteOptions = (sel, empty) => (empty !== undefined ? `<option value="">${esc(empty)}</option>` : "") +
     POSTES.map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(l)}</option>`).join("");
 
+  // ---------- Minuteur de partie (Gardien seulement) ----------
+  // Repères en minutes depuis le lancement réel de la partie : rien en heures fixes.
+  const PROGRAMME = [
+    [0, "Ouverture du Conseil et règles"],
+    [10, "Jeu libre"],
+    [30, "Whistleling n° 1"],
+    [75, "Whistleling n° 2 et ouverture du greffe"],
+    [85, "Concours d'éloquence"],
+    [95, "Clôture des candidatures et du greffe, fin des assassinats, puis discours"],
+    [110, "Vote"],
+    [120, "Fin du jeu"]
+  ];
+  let progOuvert = false;  // programme déplié ou non
+  const fmtDuree = ms => {
+    const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+    return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(s).padStart(2, "0")}`;
+  };
+  const fmtRepere = min => min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${min} min`;
+  function renderTimer() {
+    const el = document.getElementById("g-timer");
+    if (!el || !D) return;
+    const g = D.game;
+    if (!g.started || !g.started_at) {
+      el.innerHTML = `<div class="g-timer off"><span class="lbl">Minuteur</span> Il démarre au bouton « Lancer la partie ».</div>`;
+      return;
+    }
+    const debut = new Date(g.started_at).getTime();
+    const fin = g.ended_at ? new Date(g.ended_at).getTime() : null;
+    const ecoule = fin ? fin - debut : -msUntil(g.started_at);
+    const min = ecoule / 60000;
+    let i = 0;
+    PROGRAMME.forEach(([m], k) => { if (min >= m) i = k; });
+    const next = PROGRAMME[i + 1];
+    const dansNext = next ? next[0] * 60000 - ecoule : 0;
+    const depasse = ecoule - PROGRAMME[PROGRAMME.length - 1][0] * 60000;
+    const total = PROGRAMME[PROGRAMME.length - 1][0] * 60000;
+    el.innerHTML = `<div class="g-timer ${fin ? "fige" : ""}">
+      <div class="ligne">
+        <span class="glob"><span class="lbl">${fin ? "Partie terminée" : "Temps de partie"}</span><b>${fmtDuree(ecoule)}</b><span class="sur">/ ${fmtDuree(total)}</span></span>
+        <span><span class="lbl">En cours</span>${esc(PROGRAMME[i][1])}</span>
+        ${fin ? "" : next ? `<span><span class="lbl">Ensuite</span>${esc(next[1])} dans <b class="${dansNext < 120000 ? "proche" : ""}">${fmtDuree(dansNext)}</b></span>`
+          : `<span><span class="lbl">Dépassement</span><b class="${depasse > 0 ? "proche" : ""}">+${fmtDuree(depasse)}</b></span>`}
+        <button type="button" class="prog-btn" aria-expanded="${progOuvert}">Programme ${progOuvert ? "▴" : "▾"}</button>
+      </div>
+      ${progOuvert ? `<ol class="prog">${PROGRAMME.map(([m, t], k) => `<li class="${k === i ? "on" : ""}"><b>${fmtRepere(m)}</b> ${esc(t)}</li>`).join("")}</ol>` : ""}
+    </div>`;
+    el.querySelector(".prog-btn").onclick = () => { progOuvert = !progOuvert; renderTimer(); };
+  }
+  setInterval(renderTimer, 1000);
+
   // ---------- Connexion du Gardien ----------
   async function boot() {
     try {
@@ -145,7 +195,7 @@
     };
     document.getElementById("c-start").onclick = () => {
       const on = !g.started;
-      if (!confirm(on ? "Lancer la partie ? Les joueurs connectés quittent l'écran d'attente." : "Remettre les joueurs sur l'écran d'attente ?")) return;
+      if (!confirm(on ? "Lancer la partie ? Les joueurs connectés quittent l'écran d'attente et le minuteur démarre." : "Remettre les joueurs sur l'écran d'attente ? Le minuteur sera remis à zéro.")) return;
       act("cdc_org_set_started", { p_started: on }, on ? "Partie lancée" : "Retour à l'écran d'attente");
     };
     document.getElementById("c-end").onclick = () => {
